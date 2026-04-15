@@ -18,6 +18,7 @@ export type {
   ChipCellConfig,
   CurrencyCellConfig,
   DateCellConfig,
+  EmailCellConfig,
   ImageCellConfig,
   LinkCellConfig,
   NumberCellConfig,
@@ -43,6 +44,8 @@ export type {
   NumberColumnDef,
   ProgressColumnDef,
   TextColumnDef,
+  ValidationRule,
+  ColumnValidation,
 } from './columns';
 export type { TanTableState, TanTableProps } from './core';
 export type { Density } from './core';

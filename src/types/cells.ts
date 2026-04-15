@@ -26,6 +26,7 @@ export type CellConfig<TData = unknown> =
   | BooleanCellConfig<TData>
   | ActionCellConfig<TData>
   | LinkCellConfig<TData>
+  | EmailCellConfig<TData>
   | ChipCellConfig
   | AvatarCellConfig
   | ProgressCellConfig
@@ -113,6 +114,15 @@ export interface ActionButton<TData = unknown> {
 export interface LinkCellConfig<TData = unknown> {
   /** URL generator */
   href: string | ((row: TData) => string);
+  /** Open in new tab */
+  external?: boolean;
+  /** Show external icon */
+  showExternalIcon?: boolean;
+}
+
+export interface EmailCellConfig<TData = unknown> {
+  /** Optional URL generator. Defaults to mailto:<value> when omitted. */
+  href?: string | ((row: TData) => string);
   /** Open in new tab */
   external?: boolean;
   /** Show external icon */

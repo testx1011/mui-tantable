@@ -15,6 +15,7 @@ import type {
   BooleanCellConfig,
   ActionCellConfig,
   LinkCellConfig,
+  EmailCellConfig,
   ChipCellConfig,
   AvatarCellConfig,
   ProgressCellConfig,
@@ -129,7 +130,7 @@ export interface LinkColumnDef<TData> extends BaseColumnDef<TData> {
 
 export interface EmailColumnDef<TData> extends BaseColumnDef<TData> {
   cellType: 'email';
-  cellConfig?: LinkCellConfig<TData>;
+  cellConfig?: EmailCellConfig<TData>;
 }
 
 export interface ChipColumnDef<TData> extends BaseColumnDef<TData> {
@@ -215,7 +216,7 @@ export type CellConfigOf<C extends TanTableColumnDef<unknown>> = C extends { cel
           : C extends { cellType: 'link' }
             ? LinkCellConfig
             : C extends { cellType: 'email' }
-              ? LinkCellConfig
+              ? EmailCellConfig
               : C extends { cellType: 'chip' }
                 ? ChipCellConfig
                 : C extends { cellType: 'avatar' }
