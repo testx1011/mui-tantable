@@ -32,7 +32,7 @@ export function ExportMenu<TData>({
       anchorEl={anchorEl}
       open={open}
       onClose={onClose}
-      MenuListProps={{ 'aria-labelledby': labelledBy }}
+      slotProps={{ list: { 'aria-labelledby': labelledBy } }}
     >
       {exportFormats.includes('csv' as ExportFormat) && (
         <MenuItem onClick={() => handleExport('csv')}>Export as CSV</MenuItem>

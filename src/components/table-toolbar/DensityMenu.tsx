@@ -29,7 +29,7 @@ export function DensityMenu({
       anchorEl={anchorEl}
       open={open}
       onClose={onClose}
-      MenuListProps={{ 'aria-labelledby': labelledBy }}
+      slotProps={{ list: { 'aria-labelledby': labelledBy } }}
     >
       <MenuItem
         onClick={() => {

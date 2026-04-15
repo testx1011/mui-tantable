@@ -40,8 +40,10 @@ export function ColumnVisibilityMenu<TData>({
       onClose={onClose}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      slotProps={{ paper: { sx: { minWidth: 350, paddingY: 0 } } }}
-      MenuListProps={{ 'aria-labelledby': labelledBy }}
+      slotProps={{
+        paper: { sx: { minWidth: 350, paddingY: 0 } },
+        list: { 'aria-labelledby': labelledBy },
+      }}
       role="menu"
     >
       <Box sx={{ px: 2, py: 1 }}>
