@@ -42,14 +42,23 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
+
     backgrounds: {
       options: {
         light: { name: 'light', value: '#ffffff' },
         dark: { name: 'dark', value: '#121212' },
-        grey: { name: 'grey', value: '#f5f5f5' }
-      }
+        grey: { name: 'grey', value: '#f5f5f5' },
+      },
     },
+
     layout: 'padded',
+
+    a11y: {
+      // 'todo' - show a11y violations in the test UI only
+      // 'error' - fail CI on a11y violations
+      // 'off' - skip a11y checks entirely
+      test: 'todo',
+    },
   },
 
   decorators: [
@@ -63,9 +72,9 @@ const preview: Preview = {
 
   initialGlobals: {
     backgrounds: {
-      value: 'light'
-    }
-  }
+      value: 'light',
+    },
+  },
 };
 
 export default preview;

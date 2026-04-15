@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { TanTable } from '../src/components/TanTable';
 import type { TanTableColumnDef } from '../src/types/columns';
 
@@ -88,6 +89,17 @@ export const Default: StoryObj<typeof TanTable<User>> = {
     enablePagination: true,
     density: 'standard',
   },
+  play: async ({ canvasElement }) => {
+    const header = Array.from(canvasElement.querySelectorAll('th')).find(
+      (cell) => cell.textContent?.trim() === 'Email',
+    );
+    if (!header) {
+      return;
+    }
+
+    header.click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  },
 };
 
 export const WithRowSelection: StoryObj<typeof TanTable<User>> = {
@@ -97,6 +109,24 @@ export const WithRowSelection: StoryObj<typeof TanTable<User>> = {
     enableRowSelection: true,
     enableSorting: true,
     enablePagination: true,
+  },
+  play: async ({ canvasElement }) => {
+    const rowCheckbox = canvasElement.querySelector<HTMLInputElement>(
+      'input[aria-label="Select row 1"]',
+    );
+    const selectAllCheckbox = canvasElement.querySelector<HTMLInputElement>(
+      'input[aria-label="Select all rows"]',
+    );
+
+    if (!rowCheckbox || !selectAllCheckbox) {
+      return;
+    }
+
+    rowCheckbox.click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    selectAllCheckbox.click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
   },
 };
 
@@ -115,6 +145,48 @@ export const WithVirtualization: StoryObj<typeof TanTable<User>> = {
     columns,
     enableVirtualization: true,
     height: 400,
+  },
+  play: async ({ canvasElement }) => {
+    const tableContainer = canvasElement.querySelector('.MuiTableContainer-root') as
+      | HTMLElement
+      | null;
+
+    if (!tableContainer) {
+      return;
+    }
+
+    const canScroll = tableContainer.scrollHeight > tableContainer.clientHeight;
+
+    if (canScroll) {
+      // Simulate a scrolled virtualized viewport before changing page size.
+      tableContainer.scrollTop = 400;
+      tableContainer.dispatchEvent(new Event('scroll'));
+
+      await waitFor(() => {
+        expect(tableContainer.scrollTop).toBeGreaterThan(0);
+      });
+    }
+
+    const canvas = within(canvasElement);
+    const rowsPerPageSelect = canvasElement.querySelector(
+      '.MuiTablePagination-root [aria-labelledby="pagination-rows-label"]',
+    ) as HTMLElement | null;
+
+    if (!rowsPerPageSelect) {
+      return;
+    }
+
+    await userEvent.click(rowsPerPageSelect);
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+
+    if (canScroll) {
+      await waitFor(() => {
+        expect(tableContainer.scrollTop).toBe(0);
+      });
+    }
+
+    expect(canvas.getByText('John Doe')).toBeInTheDocument();
+    expect(canvas.getAllByRole('row').length).toBeGreaterThan(1);
   },
 };
 
@@ -161,6 +233,18 @@ export const WithColumnGrouping: StoryObj<typeof TanTable<User>> = {
       },
     ],
     enableSorting: true,
+  },
+  play: async ({ canvasElement }) => {
+    const nameHeader = Array.from(canvasElement.querySelectorAll('th')).find(
+      (cell) => cell.textContent?.trim() === 'Name',
+    );
+
+    if (!nameHeader) {
+      return;
+    }
+
+    nameHeader.click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
   },
 };
 
