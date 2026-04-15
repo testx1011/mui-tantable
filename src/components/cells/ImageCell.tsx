@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { CellRendererProps, ImageCellConfig } from '../../types';
 
 import Typography from '@mui/material/Typography';
@@ -8,7 +9,10 @@ interface ImageCellProps<TData> extends CellRendererProps<TData> {
   config?: ImageCellConfig;
 }
 
-export function ImageCell<TData>({ getValue, column }: ImageCellProps<TData>): React.ReactElement {
+export const ImageCell = memo(function ImageCell<TData>({
+  getValue,
+  column,
+}: ImageCellProps<TData>): React.ReactElement {
   const config = (column.columnDef as { cellConfig?: ImageCellConfig })?.cellConfig;
   const value = getValue();
 
@@ -63,4 +67,4 @@ export function ImageCell<TData>({ getValue, column }: ImageCellProps<TData>): R
       </ImageListItem>
     </Box>
   );
-}
+});

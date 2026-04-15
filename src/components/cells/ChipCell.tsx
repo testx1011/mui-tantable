@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { memo } from 'react';
 import type { CellRendererProps, ChipCellConfig } from '../../types';
 
 import Chip from '@mui/material/Chip';
 
-export function ChipCell<TData>({
+export const ChipCell = memo(function ChipCell<TData>({
   getValue,
   column,
 }: CellRendererProps<TData> & { config?: ChipCellConfig }): React.ReactNode {
@@ -43,4 +43,4 @@ export function ChipCell<TData>({
       }
     />
   );
-}
+});

@@ -1,15 +1,16 @@
+import { memo } from 'react';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import type { CellRendererProps, LinkCellConfig } from '../../types';
+import type { CellRendererProps, EmailCellConfig } from '../../types';
 
 import Box from '@mui/material/Box';
 import MuiLink from '@mui/material/Link';
 
-export function EmailCell<TData>(
-  props: CellRendererProps<TData> & { config?: LinkCellConfig },
+export const EmailCell = memo(function EmailCell<TData>(
+  props: CellRendererProps<TData> & { config?: EmailCellConfig<TData> },
 ): React.ReactNode {
   const { getValue, row, column } = props;
   const value = getValue();
-  const config = (column.columnDef as { cellConfig?: LinkCellConfig })?.cellConfig;
+  const config = (column.columnDef as { cellConfig?: EmailCellConfig<TData> })?.cellConfig;
 
   const href = config?.href
     ? typeof config.href === 'function'
@@ -42,4 +43,4 @@ export function EmailCell<TData>(
       )}
     </Box>
   );
-}
+});

@@ -1,9 +1,10 @@
+import { memo } from 'react';
 import type { CellRendererProps, CurrencyCellConfig } from '../../types';
 
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 
-export function CurrencyCell<TData>({
+export const CurrencyCell = memo(function CurrencyCell<TData>({
   getValue,
   column,
 }: CellRendererProps<TData> & {
@@ -75,4 +76,4 @@ export function CurrencyCell<TData>({
       </Typography>
     </Box>
   );
-}
+});

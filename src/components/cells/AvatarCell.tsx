@@ -1,10 +1,11 @@
+import { memo } from 'react';
 import type { CellRendererProps, AvatarCellConfig } from '../../types';
 import { getInitials, stringToColor, getNestedValue } from '../../utils/formatters';
 
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 
-export function AvatarCell<TData>({
+export const AvatarCell = memo(function AvatarCell<TData>({
   getValue,
   row,
   column,
@@ -46,4 +47,4 @@ export function AvatarCell<TData>({
       </Avatar>
     </Box>
   );
-}
+});

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import SaveIcon from '@mui/icons-material/Save';
@@ -13,7 +13,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
 
-export function ActionCell<TData>(
+export const ActionCell = memo(function ActionCell<TData>(
   props: CellRendererProps<TData> & {
     config?: ActionCellConfig;
     isEditing?: boolean;
@@ -149,4 +149,4 @@ export function ActionCell<TData>(
       ))}
     </Box>
   );
-}
+});
