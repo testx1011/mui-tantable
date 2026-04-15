@@ -22,6 +22,18 @@ npm install
 - Add/update types in `src/` if you introduce new functionality.
 - Keep dependencies under control and add entries to `package.json` only if strictly necessary.
 
+## Package Manager and Commands
+
+- This repository is pnpm-first (`packageManager` is pinned in `package.json`).
+- Prefer `pnpm install --frozen-lockfile` and `pnpm run <script>` for local and CI usage.
+- Use `pnpm run test:run` for deterministic one-shot test execution (CI mode).
+
+## MUI Import Convention
+
+- Import MUI components from direct paths to preserve tree-shaking.
+- Preferred: `import Button from '@mui/material/Button'`
+- Avoid: `import { Button } from '@mui/material'`
+
 ## Git Workflow
 
 1. Create a descriptive branch from `main`:
