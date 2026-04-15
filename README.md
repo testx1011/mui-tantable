@@ -29,17 +29,19 @@ A table component based on TanStack Table and Material‑UI (MUI) designed for f
 ```bash
 git clone https://github.com/testx1011/mui-tantable.git
 cd mui-tantable
-npm install
-# or use pnpm if you prefer
-# pnpm install
+pnpm install
+# or
+# npm install
 ```
 
 **Install from npm**
 
 ```bash
-npm install mui-tantable
-# or with yarn
-yarn add mui-tantable
+pnpm add mui-tantable
+# or
+# npm install mui-tantable
+# or
+# yarn add mui-tantable
 ```
 
 ### Peer Dependencies
@@ -47,9 +49,9 @@ yarn add mui-tantable
 mui-tantable requires the following peer dependencies. Install them along with the package:
 
 ```bash
-npm install @mui/material @emotion/react @emotion/styled
-# or
 pnpm add @mui/material @emotion/react @emotion/styled
+# or
+# npm install @mui/material @emotion/react @emotion/styled
 # or
 yarn add @mui/material @emotion/react @emotion/styled
 ```
@@ -96,10 +98,10 @@ git clone https://github.com/testx1011/mui-tantable.git
 cd mui-tantable
 
 # install dependencies
-npm install
+pnpm install
 
 # build the package
-npm run build
+pnpm run build
 ```
 
 **⚡ Basic Usage**
@@ -158,15 +160,15 @@ export default function App() {
 
 **🛠️ Useful Commands**
 
-- `npm run build` — compiles the library (uses `tsup`).
-- `npm test` — runs the test suite.
-- `npm run lint` — runs ESLint.
-- `npm run format` — formats code with Prettier.
+- `pnpm run build` — compiles the library (uses `tsup` + declarations build).
+- `pnpm run test:run` — runs the test suite once (CI mode).
+- `pnpm run lint` — runs ESLint.
+- `pnpm run format` — formats code with Prettier.
 
 **Development and Testing**
 
 - Keep `typescript` and `eslint` clean (if configured).
-- Run `npm run build` after type or export changes.
+- Run `pnpm run build` after type or export changes.
 
 **🙌 Quick Contribution Guide**
 See [CONTRIBUTING](CONTRIBUTING.md) for complete details: from cloning the repo to PR workflow and code standards.
