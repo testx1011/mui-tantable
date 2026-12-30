@@ -8,5 +8,6 @@ skills-lock.json
 
 /playground/dist
 .vitest-attachments/
+/.vitest/
 /src/__tests__/__screenshots__/
 opencode.json
