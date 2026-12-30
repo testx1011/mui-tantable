@@ -4,7 +4,24 @@ All library notes are documented according to [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
-- Initial project structure with basic functionality.
+## [0.1.10] - 2026-12-30
+
+### Added
+
+- [Interactive playground](https://testx1011.github.io/mui-tantable/) with 13 scenarios, live controls and light and dark themes.
+- Server pagination with `serverRowCount`, range selection, saved preferences and draft filters with AND/OR matching.
+- Browser tests for Chromium, Firefox and WebKit, plus server rendering and hydration checks.
+
+### Changed
+
+- Load virtualization, specialized cells, editing, filters and export controls on demand.
+- Replace Storybook with the playground and use Oxlint, Oxfmt and tsdown for development.
+
+### Fixed
+
+- Keep grouped headers sortable, preserve keyboard focus and validate edits before saving.
+- Ignore stale server responses and preserve selections across pages with stable row IDs.
+- Escape formula-like strings in CSV exports and retain columns with duplicate titles in JSON.
 
 ## [0.1.9] - 2026-04-13
 

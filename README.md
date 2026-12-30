@@ -1,110 +1,22 @@
-# 🚀 Mui TanTable
+# mui-tantable
 
-[![GitHub stars](https://img.shields.io/github/stars/testx1011/mui-tantable?style=flat-square&logo=github)](https://github.com/testx1011/mui-tantable/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/testx1011/mui-tantable?style=flat-square&logo=github)](https://github.com/testx1011/mui-tantable/network/members)
-[![GitHub issues](https://img.shields.io/github/issues/testx1011/mui-tantable?style=flat-square&logo=github)](https://github.com/testx1011/mui-tantable/issues)
-[![GitHub pull requests](https://img.shields.io/github/issues-pr/testx1011/mui-tantable?style=flat-square&logo=github)](https://github.com/testx1011/mui-tantable/pulls)
 [![License](https://img.shields.io/github/license/testx1011/mui-tantable?style=flat-square)](https://github.com/testx1011/mui-tantable/blob/main/LICENSE)
-[![Code of Conduct](https://img.shields.io/badge/code%20of%20conduct-Contributor%20Covenant-blue?style=flat-square)](CODE_OF_CONDUCT.md)
 [![Build (GitHub Actions)](https://img.shields.io/github/actions/workflow/status/testx1011/mui-tantable/ci.yml?style=flat-square)](https://github.com/testx1011/mui-tantable/actions)
 [![npm (latest)](https://img.shields.io/npm/v/mui-tantable?style=flat-square)](https://www.npmjs.com/package/mui-tantable)
-[![npm downloads](https://img.shields.io/npm/dw/mui-tantable?style=flat-square)](https://www.npmjs.com/package/mui-tantable)
-[![Socket Badge](https://badge.socket.dev/npm/package/mui-tantable/0.1.9)](https://badge.socket.dev/npm/package/mui-tantable/0.1.9)
 
-A table component based on TanStack Table and Material‑UI (MUI) designed for feature-rich, high-performance, and accessible lists and tables. ✨
+A React data table built with Material UI and TanStack Table. Define your columns once, then let users sort, filter, edit and export rows. Use local data or fetch one page at a time.
 
-**Status**: 🛠️ development — core functionality implemented (virtualization, cell selection, keyboard shortcuts, list view, expandable search).
+[Try the 13 interactive examples](https://testx1011.github.io/mui-tantable/) · [Quick start](#quick-start) · [Public API](#public-api) · [Changelog](CHANGELOG.md)
 
-**Repository:** 🔗 https://github.com/testx1011/mui-tantable
+## Quick start
 
-**📚 Documentation**
-
-- [CONTRIBUTING](CONTRIBUTING.md)
-- [CODE OF CONDUCT](CODE_OF_CONDUCT.md)
-- [SECURITY](SECURITY.md)
-- [CHANGELOG](CHANGELOG.md)
-
-**Quick Install (clone from GitHub)**
+In a React app with `react` and `react-dom` matching `^19.2.5`, install the table and its UI dependencies:
 
 ```bash
-git clone https://github.com/testx1011/mui-tantable.git
-cd mui-tantable
-pnpm install
-# or
-# npm install
+npm install mui-tantable @mui/material@^9 @mui/icons-material@^9 @emotion/react@^11.14 @emotion/styled@^11.14
 ```
 
-**Install from npm**
-
-```bash
-pnpm add mui-tantable
-# or
-# npm install mui-tantable
-# or
-# yarn add mui-tantable
-```
-
-### Peer Dependencies
-
-mui-tantable requires the following peer dependencies. Install them along with the package:
-
-```bash
-pnpm add @mui/material@^9 @mui/icons-material@^9 @emotion/react@^11.14 @emotion/styled@^11.14
-# or
-# npm install @mui/material@^9 @mui/icons-material@^9 @emotion/react@^11.14 @emotion/styled@^11.14
-# or
-yarn add @mui/material@^9 @mui/icons-material@^9 @emotion/react@^11.14 @emotion/styled@^11.14
-```
-
-> **Note:** `react` and `react-dom` are also peer dependencies but are usually already installed in your project.
-
-**🎯 Goal**
-
-- Provide a highly customizable and efficient table for React applications with MUI styling.
-- Offer Data Grid features (filtering, sorting, pagination, selection, virtualization, and list view).
-
-**✨ Key Features**
-
-- ⚙️ **Flexible Rendering**: Columns defined with `ColumnDef` and custom renderers.
-- ⚡️ **Virtualization**: Supports `@tanstack/react-virtual` for thousands of rows.
-- 🧠 **Smart Virtualization**: Auto-enables when many rows are rendered (`virtualizationThreshold`, default `100`), with manual override via `enableVirtualization`.
-- 📋 **List View**: `enableListView` + `renderListViewItem` to present data in a single-column list view style (inspired by MUI X List View).
-- 🔘 **Cell & Row Selection**: Visual cell selection and multi-row selection.
-- ⌨️ **Keyboard Shortcuts**: `Ctrl+C` copies cell/row content in tabular format compatible with Excel/Sheets.
-- 🔎 **Expandable Search**: Search UI with animation MUI Data Grid quick filter style.
-- ✍️ **In-cell / In-row Editing**: Support for cell-by-cell or row-by-row editing modes (configurable).
-- 🧭 **Toolbar**: Search, column visibility, export (CSV/Excel/JSON), density options, and view switcher (grid/list).
-
-**📁 Project Structure (summary)**
-
-- `src/components/TanTable.tsx` — main component.
-- `src/components/TableToolbar.tsx` — toolbar (search, export, density, view switcher).
-- `src/components/table-toolbar/ExpandableSearch.tsx` — expandable search.
-- `src/components/cells/*` — cell renderers (text, number, date, avatar...).
-- `src/components/filters/*` — built-in filters.
-- `src/utils/*` — exporters, formatters, and utilities.
-  **Requirements**
-
-- For local development, use Node.js 24 and the pnpm version in `package.json`.
-- Applications need `react` and `react-dom` matching `^19.2.5`.
-- Dependencies managed in `package.json`.
-
-**🧰 Installation (local development)**
-
-```bash
-# clone the repo
-git clone https://github.com/testx1011/mui-tantable.git
-cd mui-tantable
-
-# install dependencies
-pnpm install
-
-# build the package
-pnpm run build
-```
-
-**⚡ Basic Usage**
-Minimal example with `TanTable`:
+Give each row a stable ID so selections follow the record when rows move or pages change.
 
 ```tsx
 import { TanTable, type TanTableColumnDef } from 'mui-tantable/core';
@@ -134,7 +46,7 @@ export default function App() {
 }
 ```
 
-**Public API**
+## Public API
 
 `mui-tantable` exports the full API. Use `/core` for the table and types, `/cells`
 for renderers, `/filters` for filter inputs, `/toolbar` for controls and `/locales`
@@ -151,7 +63,7 @@ With `enableCellSelection`, focus the table region and use the arrow keys to mov
 between cells. Enter starts cell editing and Escape cancels it.
 See [column types](src/types/columns.ts) and [table props](src/types/core.ts).
 
-**Saved preferences and filters**
+### Saved preferences and filters
 
 ```tsx
 <TanTable
@@ -183,7 +95,7 @@ Supply a stable `getRowId` so selection follows records across pages.
 With multi-selection enabled, Shift-click a checkbox to select or clear a
 range on the current page. Ctrl/Cmd-click a data cell to toggle a row.
 
-**Enable List View**
+### List view
 
 ```tsx
 <TanTable
@@ -206,10 +118,21 @@ range on the current page. Ctrl/Cmd-click a data cell to toggle a row.
 />
 ```
 
-**🛠️ Useful Commands**
+## Development
+
+Use Node.js 24 and the pnpm version pinned in `package.json`.
+
+```bash
+git clone https://github.com/testx1011/mui-tantable.git
+cd mui-tantable
+pnpm install
+pnpm playground
+```
+
+- `pnpm run lint` — checks the library and playground with Oxlint.
+- `pnpm run format` — formats the library and playground with Oxfmt.
 
 - `pnpm run build` — compiles the library (uses `tsdown` + declarations build).
-- `pnpm run playground` — starts the local Vite playground at `http://localhost:5173`.
 - `pnpm run build:playground` — builds the playground into `playground/dist`.
 - `pnpm run pretest` — installs the Chromium headless shell for the project's Playwright version.
 - `pnpm run test:run` — runs the test suite once after browser setup.
@@ -228,46 +151,9 @@ range on the current page. Ctrl/Cmd-click a data cell to toggle a row.
 
 If something is silent or announced twice, open an issue with the scenario and step.
 
-- `pnpm run lint` — checks the library and playground with Oxlint.
-- `pnpm run format` — formats the library and playground with Oxfmt.
+## Contributing
 
-**Development and Testing**
-
-- Keep `typescript` and `oxlint` clean (if configured).
-- Run `pnpm run build` after type or export changes.
-
-**🙌 Quick Contribution Guide**
-See [CONTRIBUTING](CONTRIBUTING.md) for complete details: from cloning the repo to PR workflow and code standards.
-
-- Open an issue to discuss large changes.
-- Create small, focused PRs; include the objective and examples when possible.
-
----
-
-## 🚧 Roadmap - Pending Improvements
-
-### 🟢 Easy
-
-| #   | Feature               | Description                                                                   | Status  |
-| --- | --------------------- | ----------------------------------------------------------------------------- | ------- |
-| 1   | **Row Numbering**     | Display row number in each row                                                | ✅ Done |
-| 2   | **Sticky Pagination** | Make pagination sticky/fixed when scrolling                                   | ✅ Done |
-| 3   | **Currency Cell**     | Cell type for currency formatted with symbol and decimals                     | ✅ Done |
-| 4   | **Image Cell**        | Cell type to display images with preview                                      | ✅ Done |
-| 5   | **Extended Keyboard** | More shortcuts: `Delete` (clear selection), `Enter` (edit), `Escape` (cancel) | ✅ Done |
-
-### 🟡 Medium
-
-| #   | Feature                | Description                                             | Status  |
-| --- | ---------------------- | ------------------------------------------------------- | ------- |
-| 1   | **Footer with Totals** | Display sum, avg, count on numeric columns              | ✅ Done |
-| 2   | **Export to PDF**      | Save as PDF using the browser print dialog              | ✅ Done |
-| 3   | **Cell Validation**    | Inline validation with error messages in editable cells | ✅ Done |
-| 4   | **Undo/Redo**          | Undo and redo changes in edit mode                      | ✅ Done |
-| 5   | **Infinite Scroll**    | Lazy loading as alternative to traditional pagination   | ✅ Done |
-| 6   | **Column grouping**    | Organize leaf headers under shared headings             | ✅ Done |
-
----
+[Contribution guide](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Report a vulnerability](SECURITY.md)
 
 ## ☕ Support
 
