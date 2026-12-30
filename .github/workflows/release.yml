@@ -8,7 +8,7 @@ name: "Release"
 jobs:
   build-and-publish:
     name: Build, Release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write # Needed for creating a GitHub release
       packages: write # Needed if eventually publishing to GitHub Packages
