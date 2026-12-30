@@ -41,7 +41,7 @@ jobs:
           test -s dist/index.d.ts
 
       - name: Prepare browsers
-        run: pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Run Tests
         env:

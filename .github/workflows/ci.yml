@@ -55,7 +55,7 @@ jobs:
         run: pnpm exec vitest run --browser.enabled=false src/__tests__/ssr.test.tsx
 
       - name: Prepare browsers
-        run: pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Run tests
         env:
