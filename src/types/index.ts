@@ -1,5 +1,7 @@
 export * from './core';
 
+export * from './localeText';
+
 export * from './columns';
 
 export * from './cells';
@@ -47,8 +49,22 @@ export type {
   ValidationRule,
   ColumnValidation,
 } from './columns';
-export type { TanTableState, TanTableProps } from './core';
-export type { Density } from './core';
+export type {
+  TanTableState,
+  TanTableProps,
+  Density,
+  TanTableApiRef,
+  TanTableEvent,
+  TanTableEventApi,
+  TanTableEventHandler,
+  TanTableEventType,
+  TanTableExportFormat,
+  TanTableToolbarSlotProps,
+  TanTablePaginationSlotProps,
+  TanTableEmptyStateSlotProps,
+  TanTableSlots,
+  TanTableSlotProps,
+} from './core';
 export type {
   BooleanFilterConfig,
   DateFilterConfig,

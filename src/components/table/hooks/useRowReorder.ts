@@ -148,8 +148,10 @@ export function useRowReorder<TData>({
 
       if (rowId === dragState.draggedRowId && dragState.isDragging) {
         return {
-          opacity: 0.5,
-          backgroundColor: 'action.hover',
+          opacity: 0.44,
+          backgroundColor: 'action.selected',
+          boxShadow: 'inset 0 0 0 1px',
+          borderColor: 'primary.main',
         };
       }
 
@@ -158,9 +160,19 @@ export function useRowReorder<TData>({
         dragState.isDragging &&
         dragState.draggedRowId !== rowId
       ) {
+        const isDropAbove = dragState.dropPosition !== 'below';
+
         return {
-          borderTop: '2px solid',
-          borderTopColor: 'primary.main',
+          backgroundColor: 'action.hover',
+          ...(isDropAbove
+            ? {
+                borderTop: '2px solid',
+                borderTopColor: 'primary.main',
+              }
+            : {
+                borderBottom: '2px solid',
+                borderBottomColor: 'primary.main',
+              }),
         };
       }
 

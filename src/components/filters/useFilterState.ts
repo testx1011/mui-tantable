@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import type { Column } from '@tanstack/react-table';
 import type { FilterValue, FilterOperator } from '../../utils/filters';
 
+export const DraftFilters = createContext(false);
+
 interface UseFilterStateOptions<TData = unknown> {
+  defaultOperator?: FilterOperator;
   column: Column<TData, unknown>;
   debounce?: number;
   parseValue?: (value: string) => string | number | Date | null;
@@ -24,55 +27,50 @@ interface UseFilterStateResult {
  */
 export function useFilterState<TData = unknown>({
   column,
+  defaultOperator = 'equals',
   debounce = 300,
   parseValue = (v) => v,
   serializeValue = (v) => String(v ?? ''),
 }: UseFilterStateOptions<TData>): UseFilterStateResult {
-  const columnFilterValue = column.getFilterValue() as FilterValue | undefined;
+  const draft = useContext(DraftFilters);
+  const [input, setInput] = useState(() => {
+    const raw = column.getFilterValue();
+    const filter = raw as FilterValue | undefined;
+    return {
+      operator: filter?.operator ?? defaultOperator,
+      value: serializeValue(filter?.operator ? filter.value : raw),
+      value2: serializeValue(filter?.value2),
+    };
+  });
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-  const [operator, setOperator] = useState<FilterOperator>(
-    columnFilterValue?.operator || ('contains' as FilterOperator),
-  );
-
-  const [value, setValue] = useState<string>(
-    columnFilterValue?.value !== undefined ? serializeValue(columnFilterValue.value) : '',
-  );
-
-  const [value2, setValue2] = useState<string>(
-    columnFilterValue?.value2 !== undefined ? serializeValue(columnFilterValue.value2) : '',
-  );
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (
-        value === '' &&
-        operator !== 'isEmpty' &&
-        operator !== 'isNotEmpty' &&
-        operator !== 'between'
-      ) {
-        column.setFilterValue(undefined);
-      } else if (operator === 'between' && (value === '' || value2 === '')) {
-        if (value === '' && value2 === '') column.setFilterValue(undefined);
-        else {
-          const parsed = parseValue(value);
-          const parsed2 = parseValue(value2);
-          column.setFilterValue({
-            operator,
-            value: parsed,
-            value2: parsed2,
-          });
-        }
-      } else {
-        column.setFilterValue({
-          operator,
-          value: parseValue(value),
-          value2: operator === 'between' ? parseValue(value2) : undefined,
-        });
-      }
-    }, debounce);
-
-    return () => clearTimeout(timeout);
-  }, [value, value2, operator, column, debounce, parseValue]);
-
-  return { operator, setOperator, value, setValue, value2, setValue2 };
+  function change(next: typeof input) {
+    setInput(next);
+    const { operator, value, value2 } = next;
+    const empty =
+      value === '' &&
+      operator !== 'isEmpty' &&
+      operator !== 'isNotEmpty' &&
+      (operator !== 'between' || (!draft && value2 === ''));
+    const commit = () =>
+      column.setFilterValue(
+        empty
+          ? undefined
+          : {
+              operator,
+              value: parseValue(value),
+              value2: operator === 'between' ? parseValue(value2) : undefined,
+            },
+      );
+    clearTimeout(timer.current);
+    if (draft) commit();
+    else timer.current = setTimeout(commit, debounce);
+  }
+  return {
+    ...input,
+    setOperator: (operator) => change({ ...input, operator }),
+    setValue: (value) => change({ ...input, value }),
+    setValue2: (value2) => change({ ...input, value2 }),
+  };
 }

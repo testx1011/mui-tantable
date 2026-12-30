@@ -1,12 +1,13 @@
 import type { Table } from '@tanstack/react-table';
 import type { ExportFormat } from '../../types/toolbar';
 import { JSX } from 'react';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Divider from '@mui/material/Divider';
 
-interface Props<TData> {
+export interface Props<TData> {
   anchorEl: HTMLElement | null;
   open: boolean;
   onClose: () => void;
@@ -26,6 +27,7 @@ export function ExportMenu<TData>({
   menuId,
   labelledBy,
 }: Props<TData>): JSX.Element {
+  const locale = useLocaleText();
   return (
     <Menu
       id={menuId}
@@ -35,19 +37,19 @@ export function ExportMenu<TData>({
       slotProps={{ list: { 'aria-labelledby': labelledBy } }}
     >
       {exportFormats.includes('csv' as ExportFormat) && (
-        <MenuItem onClick={() => handleExport('csv')}>Export as CSV</MenuItem>
+        <MenuItem onClick={() => handleExport('csv')}>{locale.exportCSV}</MenuItem>
       )}
       {exportFormats.includes('excel' as ExportFormat) && (
-        <MenuItem onClick={() => handleExport('excel')}>Export as Excel</MenuItem>
+        <MenuItem onClick={() => handleExport('excel')}>{locale.exportExcel}</MenuItem>
       )}
       {exportFormats.includes('json' as ExportFormat) && (
-        <MenuItem onClick={() => handleExport('json')}>Export as JSON</MenuItem>
+        <MenuItem onClick={() => handleExport('json')}>{locale.exportJSON}</MenuItem>
       )}
       {exportFormats.includes('pdf' as ExportFormat) && (
-        <MenuItem onClick={() => handleExport('pdf')}>Export as PDF</MenuItem>
+        <MenuItem onClick={() => handleExport('pdf')}>{locale.exportPDF}</MenuItem>
       )}
       <Divider />
-      <MenuItem onClick={() => handleExport('print')}>Print</MenuItem>
+      <MenuItem onClick={() => handleExport('print')}>{locale.exportPrint}</MenuItem>
     </Menu>
   );
 }

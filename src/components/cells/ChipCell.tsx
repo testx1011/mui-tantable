@@ -36,7 +36,7 @@ export const ChipCell = memo(function ChipCell<TData>({
         color === 'info'
           ? {
               '& .MuiChip-label': {
-                color: '#fff',
+                color: 'common.white',
               },
             }
           : undefined

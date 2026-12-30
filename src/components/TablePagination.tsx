@@ -1,6 +1,6 @@
-import type { Table } from '@tanstack/react-table';
-import type { PaginationConfig } from '../types/toolbar';
-import { JSX } from 'react';
+import type { TanTablePaginationSlotProps } from '../types/core';
+import { type JSX, useId } from 'react';
+import { useLocaleText } from '../hooks/useLocaleText';
 
 import Box from '@mui/material/Box';
 import MuiPagination from '@mui/material/Pagination';
@@ -9,21 +9,21 @@ import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import FormControl from '@mui/material/FormControl';
 
-interface TablePaginationProps<TData> {
-  table: Table<TData>;
-  config?: PaginationConfig;
-}
+export type TablePaginationProps<TData> = TanTablePaginationSlotProps<TData>;
 
 export function TablePagination<TData>({
   table,
   config,
+  serverRowCount,
 }: TablePaginationProps<TData>): JSX.Element {
   const { pageSizeOptions = [10, 25, 50, 100], showFirstLastButtons = true } = config || {};
+  const locale = useLocaleText();
+  const labelId = useId();
 
   const pageIndex = table.getState().pagination.pageIndex;
   const pageSize = table.getState().pagination.pageSize;
   const pageCount = table.getPageCount();
-  const totalRows = table.getFilteredRowModel().rows.length;
+  const totalRows = serverRowCount ?? table.getFilteredRowModel().rows.length;
 
   const startRow = pageIndex * pageSize + 1;
   const endRow = Math.min((pageIndex + 1) * pageSize, totalRows);
@@ -40,15 +40,15 @@ export function TablePagination<TData>({
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography variant="body2" color="text.secondary" id="pagination-rows-label">
-          Rows per page:
+        <Typography variant="body2" color="text.secondary" id={labelId}>
+          {locale.paginationRowsPerPage}
         </Typography>
         <FormControl variant="standard">
           <Select
             value={pageSize}
             onChange={(e) => table.setPageSize(Number(e.target.value))}
             disableUnderline
-            aria-labelledby="pagination-rows-label"
+            labelId={labelId}
             sx={{
               fontSize: '0.875rem',
               '& .MuiSelect-select': {
@@ -66,7 +66,9 @@ export function TablePagination<TData>({
         </FormControl>
       </Box>
       <Typography variant="body2" color="text.secondary">
-        {totalRows === 0 ? 'No rows' : `${startRow}-${endRow} of ${totalRows}`}
+        {totalRows === 0
+          ? locale.paginationNoRows
+          : locale.paginationDisplayedRows({ from: startRow, to: endRow, count: totalRows })}
       </Typography>
 
       <MuiPagination
@@ -78,7 +80,7 @@ export function TablePagination<TData>({
         color="primary"
         siblingCount={0}
         boundaryCount={1}
-        aria-label="Pagination navigation"
+        aria-label={locale.paginationAriaLabel}
       />
     </Box>
   );

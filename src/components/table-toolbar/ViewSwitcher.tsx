@@ -1,6 +1,7 @@
 import ViewModuleIcon from '@mui/icons-material/ViewModule';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import { JSX } from 'react';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import ToggleButton from '@mui/material/ToggleButton';
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function ViewSwitcher({ view, onViewChange }: Props): JSX.Element {
+  const locale = useLocaleText();
   return (
     <ToggleButtonGroup
       value={view}
@@ -21,10 +23,10 @@ export function ViewSwitcher({ view, onViewChange }: Props): JSX.Element {
       size="small"
       sx={{ mr: 1, height: 40 }}
     >
-      <ToggleButton value="grid" aria-label="grid view">
+      <ToggleButton value="grid" aria-label={locale.viewGrid}>
         <ViewModuleIcon fontSize="small" />
       </ToggleButton>
-      <ToggleButton value="list" aria-label="list view">
+      <ToggleButton value="list" aria-label={locale.viewList}>
         <ViewListIcon fontSize="small" />
       </ToggleButton>
     </ToggleButtonGroup>

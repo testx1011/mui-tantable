@@ -66,6 +66,7 @@ export interface ServerSideParams {
   sorting: SortingState;
   /** Filters */
   columnFilters: ColumnFiltersState;
+  filterLinkOperator?: 'and' | 'or';
   /** Global filter */
   globalFilter: string;
 }

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import type { CellRendererProps, CurrencyCellConfig } from '../../types';
 
 import Typography from '@mui/material/Typography';
@@ -23,7 +23,35 @@ export const CurrencyCell = memo(function CurrencyCell<TData>({
     compact = false,
   } = config || {};
 
-  if (value == null || value === '') {
+  const isEmpty = value == null || value === '';
+  const numValue = isEmpty ? NaN : Number(value);
+  const isInvalid = !isEmpty && isNaN(numValue);
+
+  const compactFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency,
+        notation: 'compact',
+        maximumFractionDigits: decimals,
+      }),
+    [locale, currency, decimals],
+  );
+
+  const standardFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency,
+        currencyDisplay: showCode ? 'code' : 'symbol',
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+        signDisplay: showPositiveSign ? 'exceptZero' : 'auto',
+      }),
+    [locale, currency, showCode, decimals, showPositiveSign],
+  );
+
+  if (isEmpty) {
     return (
       <Typography variant="body2" color="text.secondary">
         —
@@ -31,8 +59,7 @@ export const CurrencyCell = memo(function CurrencyCell<TData>({
     );
   }
 
-  const numValue = Number(value);
-  if (isNaN(numValue)) {
+  if (isInvalid) {
     return (
       <Typography variant="body2" color="error">
         Invalid
@@ -40,27 +67,8 @@ export const CurrencyCell = memo(function CurrencyCell<TData>({
     );
   }
 
-  let formatted: string;
-
-  if (compact && Math.abs(numValue) >= 1000) {
-    const formatter = new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency,
-      notation: 'compact',
-      maximumFractionDigits: decimals,
-    });
-    formatted = formatter.format(numValue);
-  } else {
-    const formatter = new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency,
-      currencyDisplay: showCode ? 'code' : 'symbol',
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-      signDisplay: showPositiveSign ? 'exceptZero' : 'auto',
-    });
-    formatted = formatter.format(numValue);
-  }
+  const formatter = compact && Math.abs(numValue) >= 1000 ? compactFormatter : standardFormatter;
+  const formatted = formatter.format(numValue);
 
   const textColor =
     colorNegative && numValue < 0

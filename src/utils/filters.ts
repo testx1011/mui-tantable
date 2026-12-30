@@ -1,5 +1,13 @@
 import type { Row } from '@tanstack/react-table';
 
+function normalize(value: unknown) {
+  return String(value).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+export function matchesSearch<TData>(row: Row<TData>, columnId: string, search: string): boolean {
+  return normalize(row.getValue(columnId) ?? '').includes(normalize(search));
+}
+
 export type FilterOperator =
   | 'contains'
   | 'equals'
@@ -40,9 +48,7 @@ export function smartFilter<TData>(
     if (filterValue === undefined || filterValue === '') return true;
 
     if (typeof filterValue === 'string') {
-      return String(cellValue ?? '')
-        .toLowerCase()
-        .includes(filterValue.toLowerCase());
+      return normalize(cellValue ?? '').includes(normalize(filterValue));
     }
     // Array for multi-select
     if (Array.isArray(filterValue)) {
@@ -142,8 +148,9 @@ export function smartFilter<TData>(
   }
 
   // String handling (default)
-  const strCell = String(cellValue).toLowerCase();
-  const strValue = String(value).toLowerCase();
+  if (typeof cellValue === 'object' || typeof value === 'object') return false;
+  const strCell = normalize(cellValue);
+  const strValue = normalize(value);
 
   switch (operator) {
     case 'contains':
@@ -194,12 +201,12 @@ export function globalFilterFn<TData>(
   _columnId: string,
   filterValue: string,
 ): boolean {
-  const search = filterValue.toLowerCase();
+  const search = normalize(filterValue);
 
   // Search across all cell values in the row
   return row.getAllCells().some((cell) => {
     const value = cell.getValue();
     if (value == null) return false;
-    return String(value).toLowerCase().includes(search);
+    return normalize(value).includes(search);
   });
 }

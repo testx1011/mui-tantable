@@ -1,6 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import type { CellRendererProps, ColumnValidation } from '../types/columns';
 import type { CellType } from '../types/cells';
+import { validateValue } from './table/hooks/useEditingState';
 
 import TextField from '@mui/material/TextField';
 import Checkbox from '@mui/material/Checkbox';
@@ -14,54 +15,7 @@ interface EditCellProps<TData> extends CellRendererProps<TData> {
   onCancel?: () => void;
   cellType?: CellType;
   validation?: ColumnValidation;
-}
-
-function validateValue(value: unknown, validation?: ColumnValidation): string | null {
-  if (!validation?.rules) return null;
-
-  for (const rule of validation.rules) {
-    switch (rule.type) {
-      case 'required':
-        if (value === null || value === undefined || value === '') {
-          return rule.message || 'This field is required';
-        }
-        break;
-      case 'min':
-        if (typeof value === 'number' && value < (rule.value as number)) {
-          return rule.message || `Minimum value is ${rule.value}`;
-        }
-        if (typeof value === 'string' && value.length < (rule.value as number)) {
-          return rule.message || `Minimum length is ${rule.value}`;
-        }
-        break;
-      case 'max':
-        if (typeof value === 'number' && value > (rule.value as number)) {
-          return rule.message || `Maximum value is ${rule.value}`;
-        }
-        if (typeof value === 'string' && value.length > (rule.value as number)) {
-          return rule.message || `Maximum length is ${rule.value}`;
-        }
-        break;
-      case 'pattern':
-        if (typeof value === 'string' && rule.pattern) {
-          const regex = new RegExp(rule.pattern);
-          if (!regex.test(value)) {
-            return rule.message || 'Invalid format';
-          }
-        }
-        break;
-      case 'custom':
-        if (rule.validator) {
-          const result = rule.validator(value);
-          if (result !== true) {
-            return typeof result === 'string' ? result : rule.message || 'Invalid value';
-          }
-        }
-        break;
-    }
-  }
-
-  return null;
+  showValidation?: boolean;
 }
 
 export function EditCell<TData>({
@@ -71,33 +25,28 @@ export function EditCell<TData>({
   onCancel,
   cellType = 'text',
   validation,
+  showValidation,
 }: EditCellProps<TData>): React.ReactElement {
-  const [touched, setTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleChange = useCallback(
     (newValue: unknown) => {
       onChange(newValue);
 
-      if (validation?.rules && validation.validateOnChange) {
-        const validationError = validateValue(newValue, validation);
-        setError(validationError);
-      }
+      setError(validation?.validateOnChange ? validateValue(newValue, validation) : null);
     },
     [onChange, validation],
   );
 
   const handleBlur = useCallback(() => {
-    setTouched(true);
-    if (validation?.rules) {
+    if (validation?.rules && validation.validateOnBlur !== false) {
       const validationError = validateValue(value, validation);
       setError(validationError);
     }
   }, [value, validation]);
 
   const handleSave = useCallback(() => {
-    setTouched(true);
-    if (validation?.rules) {
+    if (showValidation === undefined && validation?.rules) {
       const validationError = validateValue(value, validation);
       if (validationError) {
         setError(validationError);
@@ -105,17 +54,35 @@ export function EditCell<TData>({
       }
     }
     onSave?.();
-  }, [value, validation, onSave]);
+  }, [value, validation, showValidation, onSave]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
+      e.preventDefault();
       handleSave();
     } else if (e.key === 'Escape') {
+      e.preventDefault();
       onCancel?.();
     }
   };
 
-  const showError = touched && error;
+  const showError = showValidation ? validateValue(value, validation) : error;
+
+  const dateValue = useMemo(() => {
+    if (cellType !== 'date') return '';
+    return value instanceof Date
+      ? value.toISOString().split('T')[0]
+      : typeof value === 'string' && value
+        ? new Date(value).toISOString().split('T')[0]
+        : '';
+  }, [cellType, value]);
+
+  const handleDateChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      handleChange(e.target.value ? new Date(e.target.value) : null);
+    },
+    [handleChange],
+  );
 
   const renderInput = () => {
     switch (cellType) {
@@ -124,23 +91,18 @@ export function EditCell<TData>({
           <Checkbox
             checked={!!value}
             onChange={(e) => handleChange(e.target.checked)}
+            onKeyDown={handleKeyDown}
+            onBlur={handleBlur}
             size="small"
           />
         );
 
       case 'date':
-        const dateValue =
-          value instanceof Date
-            ? value.toISOString().split('T')[0]
-            : typeof value === 'string' && value
-              ? new Date(value).toISOString().split('T')[0]
-              : '';
-
         return (
           <TextField
             type="date"
             value={dateValue}
-            onChange={(e) => handleChange(e.target.value ? new Date(e.target.value) : null)}
+            onChange={handleDateChange}
             size="small"
             variant="standard"
             fullWidth
@@ -158,7 +120,7 @@ export function EditCell<TData>({
           <TextField
             type="number"
             value={value ?? ''}
-            onChange={(e) => handleChange(Number(e.target.value))}
+            onChange={(e) => handleChange(e.target.value === '' ? null : Number(e.target.value))}
             size="small"
             variant="standard"
             fullWidth
@@ -189,7 +151,7 @@ export function EditCell<TData>({
       {renderInput()}
       {showError && (
         <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.5 }}>
-          {error}
+          {showError}
         </Typography>
       )}
     </Box>

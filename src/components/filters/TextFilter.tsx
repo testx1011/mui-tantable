@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useFilterState } from './useFilterState';
 import SearchIcon from '@mui/icons-material/Search';
 import type { Column } from '@tanstack/react-table';
 import type { TextFilterConfig } from '../../types';
-import { FilterValue, FilterOperator } from '../../utils/filters';
+import type { FilterOperator } from '../../utils/filters';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
@@ -17,36 +19,14 @@ interface TextFilterProps<TData> {
 }
 
 export function TextFilter<TData>({ column, config }: TextFilterProps<TData>): React.ReactElement {
-  const { placeholder = 'Search...', debounce = 300 } = config || {};
+  const locale = useLocaleText();
+  const { placeholder = locale.toolbarSearchPlaceholder, debounce = 300 } = config || {};
 
-  const columnFilterValue = column.getFilterValue() as FilterValue | string | undefined;
-
-  const [operator, setOperator] = useState<FilterOperator>(
-    typeof columnFilterValue === 'object' && columnFilterValue?.operator
-      ? (columnFilterValue as FilterValue).operator
-      : 'contains',
-  );
-
-  const initialValue: string =
-    typeof columnFilterValue === 'object' && columnFilterValue?.value
-      ? String((columnFilterValue as FilterValue).value)
-      : typeof columnFilterValue === 'string'
-        ? columnFilterValue
-        : '';
-
-  const [value, setValue] = useState<string>(initialValue);
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (value === '' && operator !== 'isEmpty' && operator !== 'isNotEmpty') {
-        column.setFilterValue(undefined);
-      } else {
-        column.setFilterValue({ operator, value });
-      }
-    }, debounce);
-
-    return () => clearTimeout(timeout);
-  }, [value, operator, debounce, column]);
+  const { operator, setOperator, value, setValue } = useFilterState({
+    column,
+    debounce,
+    defaultOperator: 'contains',
+  });
 
   return (
     <Box sx={{ display: 'flex', gap: 1, width: '100%' }}>
@@ -57,12 +37,12 @@ export function TextFilter<TData>({ column, config }: TextFilterProps<TData>): R
           displayEmpty
           variant="outlined"
         >
-          <MenuItem value="contains">Contains</MenuItem>
-          <MenuItem value="equals">Equals</MenuItem>
-          <MenuItem value="startsWith">Starts with</MenuItem>
-          <MenuItem value="endsWith">Ends with</MenuItem>
-          <MenuItem value="isEmpty">Empty</MenuItem>
-          <MenuItem value="isNotEmpty">Not empty</MenuItem>
+          <MenuItem value="contains">{locale.filterOperatorContains}</MenuItem>
+          <MenuItem value="equals">{locale.filterOperatorEquals}</MenuItem>
+          <MenuItem value="startsWith">{locale.filterOperatorStartsWith}</MenuItem>
+          <MenuItem value="endsWith">{locale.filterOperatorEndsWith}</MenuItem>
+          <MenuItem value="isEmpty">{locale.filterOperatorEmpty}</MenuItem>
+          <MenuItem value="isNotEmpty">{locale.filterOperatorNotEmpty}</MenuItem>
         </Select>
       </FormControl>
       {operator !== 'isEmpty' && operator !== 'isNotEmpty' && (

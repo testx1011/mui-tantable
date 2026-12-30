@@ -1,6 +1,7 @@
 import type { SelectChangeEvent } from '@mui/material/Select';
 import type { Column } from '@tanstack/react-table';
 import type { MultiSelectFilterConfig } from '../../types/filters';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
@@ -18,11 +19,12 @@ export function MultiSelectFilter<TData>({
   column,
   config,
 }: MultiSelectFilterProps<TData>): React.ReactNode {
+  const locale = useLocaleText();
   if (!config || !config.options) {
     return null;
   }
 
-  const { options, placeholder = 'Select...', maxSelections } = config;
+  const { options, placeholder = locale.filterSelectPlaceholder, maxSelections } = config;
   const columnFilterValue = (column.getFilterValue() as unknown[]) || [];
 
   const handleChange = (event: SelectChangeEvent<unknown[]>) => {

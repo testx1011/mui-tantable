@@ -73,75 +73,61 @@ function buildHeaderStructure(
   if (groups.length === 0) return [];
 
   const maxDepth = getMaxDepth(groups);
-  const structure: { groups: ColumnGroupHeaderCell[] }[] = [];
+  const rowCount = maxDepth + 1;
 
-  const usedColumnIds = new Set<string>();
+  // Layout: rows = maxDepth group rows + 1 shared leaf row. A group cell occupies
+  // only its own depth row (rowSpan 1); its leaf children render in the row below
+  // with a rowSpan that reaches the leaf row, so every row stays column-aligned.
+  type PositionedCell = ColumnGroupHeaderCell & { position: number };
+  const rows: PositionedCell[][] = Array.from({ length: rowCount }, () => []);
+  const leafPlacement = new Map<string, { row: number; rowSpan: number }>();
 
-  for (let depth = 0; depth < maxDepth; depth++) {
-    const row: ColumnGroupHeaderCell[] = [];
-    processGroupsAtLevel(groups, depth, columnIds, row, usedColumnIds);
-    structure.push({ groups: row });
-  }
-
-  for (const colId of columnIds) {
-    if (!usedColumnIds.has(colId)) {
-      structure[structure.length - 1].groups.push({
-        groupId: null,
-        colSpan: 1,
-        rowSpan: 1,
-        isLeaf: true,
-        columnId: colId,
-      });
+  function collectGroup(group: ColumnGroup, depth: number): string[] {
+    const covered: string[] = [];
+    for (const child of group.children) {
+      if (typeof child === 'string') {
+        if (columnIds.includes(child)) {
+          covered.push(child);
+          leafPlacement.set(child, { row: depth + 1, rowSpan: maxDepth - depth });
+        }
+      } else {
+        covered.push(...collectGroup(child, depth + 1));
+      }
     }
+    if (covered.length === 0) return [];
+    rows[depth].push({
+      groupId: group.groupId,
+      headerName: group.headerName,
+      headerAlign: group.headerAlign,
+      colSpan: covered.length,
+      rowSpan: 1,
+      isLeaf: false,
+      position: Math.min(...covered.map((id) => columnIds.indexOf(id))),
+    });
+    return covered;
   }
 
-  return structure;
-}
-
-function processGroupsAtLevel(
-  groups: ColumnGroup[],
-  targetDepth: number,
-  columnIds: string[],
-  row: ColumnGroupHeaderCell[],
-  usedColumnIds: Set<string>,
-  currentDepth = 0,
-) {
   for (const group of groups) {
-    if (currentDepth === targetDepth) {
-      const childColumnIds = getChildColumnIds(group.children, columnIds);
-      if (childColumnIds.length > 0) {
-        row.push({
-          groupId: group.groupId,
-          headerName: group.headerName,
-          colSpan: childColumnIds.length,
-          rowSpan: 1,
-          isLeaf: false,
-        });
-        childColumnIds.forEach((id) => usedColumnIds.add(id));
-      }
-    } else {
-      processGroupsAtLevel(
-        group.children.filter((c): c is ColumnGroup => typeof c === 'object'),
-        targetDepth,
-        columnIds,
-        row,
-        usedColumnIds,
-        currentDepth + 1,
-      );
-    }
+    collectGroup(group, 0);
   }
-}
 
-function getChildColumnIds(children: ColumnGroupNode[], columnIds: string[]): string[] {
-  const result: string[] = [];
-  for (const child of children) {
-    if (typeof child === 'string') {
-      if (columnIds.includes(child)) {
-        result.push(child);
-      }
-    } else {
-      result.push(...getChildColumnIds(child.children, columnIds));
-    }
+  // Leaf columns: grouped ones under their parent group, ungrouped ones in row 0
+  // spanning every row so no slot is left empty.
+  for (const colId of columnIds) {
+    const placement = leafPlacement.get(colId);
+    rows[placement ? placement.row : 0].push({
+      groupId: null,
+      colSpan: 1,
+      rowSpan: placement ? placement.rowSpan : rowCount,
+      isLeaf: true,
+      columnId: colId,
+      position: columnIds.indexOf(colId),
+    });
   }
-  return result;
+
+  return rows.map((row) => ({
+    groups: row
+      .sort((a, b) => a.position - b.position)
+      .map(({ position: _position, ...cell }) => cell),
+  }));
 }

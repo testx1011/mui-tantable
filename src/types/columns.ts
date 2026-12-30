@@ -24,6 +24,7 @@ import type {
 } from './cells';
 import { FilterConfig, FilterType } from './filters';
 import { SxProps, Theme } from '@mui/material/styles';
+import type { TanTableCellParams } from './core';
 
 // ============================================================================
 // Validation Types
@@ -96,6 +97,10 @@ export interface BaseColumnDef<TData> extends Omit<TanStackColumnDef<TData>, 'ce
   validation?: ColumnValidation;
   /** Custom styles */
   sx?: SxProps<Theme>;
+  /** CSS class name to apply to all cells in this column. Similar to MUI DataGrid */
+  cellClassName?: string | ((params: TanTableCellParams<TData, unknown>) => string);
+  /** CSS class name to apply to the column header. Similar to MUI DataGrid */
+  headerClassName?: string;
 }
 
 export interface TextColumnDef<TData> extends BaseColumnDef<TData> {

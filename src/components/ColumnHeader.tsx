@@ -7,6 +7,8 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ClearIcon from '@mui/icons-material/Clear';
 import type { Header, SortDirection } from '@tanstack/react-table';
+import type { TanTableColumnDef } from '../types/columns';
+import { useLocaleText } from '../hooks/useLocaleText';
 
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
@@ -22,16 +24,29 @@ interface ColumnHeaderProps<TData, TValue> {
   title: React.ReactNode;
   enableResizing?: boolean;
   enableReordering?: boolean;
+  cellPadding?: string;
+  className?: string;
 }
+
+const escapeAttributeSelectorValue = (value: string): string => {
+  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+    return CSS.escape(value);
+  }
+
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+};
 
 export function ColumnHeader<TData, TValue>({
   header,
   title,
   enableResizing,
   enableReordering,
+  cellPadding,
+  className,
 }: ColumnHeaderProps<TData, TValue>): React.ReactElement {
   const { column } = header;
   const table = header.getContext().table;
+  const locale = useLocaleText();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isDropTarget, setIsDropTarget] = useState(false);
@@ -135,21 +150,71 @@ export function ColumnHeader<TData, TValue>({
 
   // Track whether the user is currently using the resize handle
   const isResizingRef = useRef(false);
+  const resizeHandleRef = useRef<HTMLDivElement | null>(null);
+  const isResizing = header.column.getIsResizing();
+
+  const handleAutoResize = () => {
+    const columnDef = column.columnDef as TanTableColumnDef<TData>;
+    const minSize = columnDef.minSize ?? 50;
+    const maxSize = columnDef.maxSize ?? Number.MAX_SAFE_INTEGER;
+
+    let maxMeasuredWidth = 0;
+    const measureElement = (element: Element | null) => {
+      if (!(element instanceof HTMLElement)) return;
+      maxMeasuredWidth = Math.max(
+        maxMeasuredWidth,
+        Math.ceil(element.scrollWidth),
+        Math.ceil(element.getBoundingClientRect().width),
+      );
+    };
+
+    const headerCell = resizeHandleRef.current?.closest('th') ?? null;
+    measureElement(headerCell);
+
+    if (headerCell) {
+      measureElement(headerCell.querySelector('.MuiTableSortLabel-root'));
+      measureElement(headerCell.querySelector('.MuiTableSortLabel-label'));
+    }
+
+    const tableElement = headerCell?.closest('table') ?? null;
+    if (tableElement) {
+      const escapedColumnId = escapeAttributeSelectorValue(column.id);
+      tableElement
+        .querySelectorAll(`td[data-col-id="${escapedColumnId}"]`)
+        .forEach((cell) => measureElement(cell));
+    }
+
+    const sizeWithPadding = Math.ceil(maxMeasuredWidth + 24);
+    const nextSize = Math.max(minSize, Math.min(maxSize, sizeWithPadding));
+    table.setColumnSizing((prev) => ({
+      ...prev,
+      [column.id]: nextSize,
+    }));
+  };
 
   return (
     <Box
+      className={className}
       sx={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         width: '100%',
+        height: '100%',
         position: 'relative',
-        opacity: isDragging ? 0.5 : 1,
+        opacity: isDragging ? 'action.disabledOpacity' : 1,
         cursor: enableReordering ? 'grab' : 'default',
-        borderLeft: isDropTarget ? '3px solid' : '3px solid transparent',
-        borderColor: isDropTarget ? 'primary.main' : 'transparent',
-        backgroundColor: isDropTarget ? 'action.hover' : 'transparent',
-        transition: 'all 0.2s',
+        borderRadius: isDragging ? 1 : 0,
+        p: cellPadding || 2,
+        backgroundColor: isDragging
+          ? 'background.paper'
+          : isDropTarget
+            ? 'action.hover'
+            : 'transparent',
+        zIndex: isDragging ? 6 : 'auto',
+        transform: isDragging ? 'translateZ(0)' : 'none',
+        transition:
+          'background-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease, border-radius 160ms ease',
         '&:active': {
           cursor: enableReordering ? 'grabbing' : 'default',
         },
@@ -169,10 +234,14 @@ export function ColumnHeader<TData, TValue>({
           flexGrow: 1,
           cursor: column.getCanSort() ? 'pointer' : 'default',
         }}
-        onClick={column.getToggleSortingHandler()}
       >
         {column.getCanSort() ? (
-          <TableSortLabel active={!!isSorted} direction={isSorted || 'asc'}>
+          <TableSortLabel
+            active={!!isSorted}
+            direction={isSorted || 'asc'}
+            onClick={column.getToggleSortingHandler()}
+            sx={{ flexGrow: 1 }}
+          >
             {title}
           </TableSortLabel>
         ) : (
@@ -193,22 +262,34 @@ export function ColumnHeader<TData, TValue>({
       <IconButton
         size="small"
         onClick={handleOpenMenu}
+        aria-label={`${locale.actionOpenMenu}: ${typeof title === 'string' ? title : column.id}`}
+        aria-haspopup="menu"
+        aria-expanded={Boolean(anchorEl)}
         sx={{
           opacity: anchorEl ? 1 : 0,
           transition: 'opacity 0.2s',
           '.MuiTableCell-root:hover &': { opacity: 1 },
+          '&:focus-visible': { opacity: 1 },
         }}
       >
         <MoreVertIcon fontSize="small" />
       </IconButton>
       {enableResizing && (
         <Box
+          ref={resizeHandleRef}
+          data-column-resize-handle="true"
           draggable={false}
           onDragStart={(e) => {
             e.stopPropagation();
             e.preventDefault();
           }}
           onPointerDown={(e) => {
+            if (e.detail > 1) {
+              e.preventDefault();
+              e.stopPropagation();
+              return;
+            }
+
             // mark resizing so dragstart doesn't trigger reordering
             isResizingRef.current = true;
             // Prevent parent column drag/reorder from starting when resizing
@@ -216,78 +297,86 @@ export function ColumnHeader<TData, TValue>({
             const handler = header.getResizeHandler();
             if (handler) handler(e as React.PointerEvent<HTMLDivElement>);
 
-            // listen for pointer up to clear resizing flag
-            const onUp = () => {
+            // listen for pointer up/cancel to clear resizing flag
+            const clearResizeState = () => {
               isResizingRef.current = false;
-              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointerup', clearResizeState);
+              window.removeEventListener('pointercancel', clearResizeState);
             };
-            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointerup', clearResizeState);
+            window.addEventListener('pointercancel', clearResizeState);
+          }}
+          onDoubleClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            isResizingRef.current = false;
+            handleAutoResize();
           }}
           onClick={(e) => e.stopPropagation()}
           sx={{
             position: 'absolute',
-            right: 0,
+            right: -5,
             top: 0,
             height: '100%',
-            width: '14px', // Wider hit area for touch
+            width: 10,
+            maxWidth: 10,
+            overflow: 'hidden',
             cursor: 'col-resize',
             userSelect: 'none',
             touchAction: 'none',
-            zIndex: 2,
+            color: isResizing ? 'primary.main' : 'divider',
+            zIndex: 3,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            // show handle when hovering the hit area or when resizing
-            '&:hover .resize-handle': {
-              opacity: 1,
+            '&:hover': {
+              color: 'primary.main',
+              '& .icon-separator rect': {
+                width: 3,
+                rx: 1.5,
+                x: 10.5,
+              },
             },
-            ...(header.column.getIsResizing() && {
-              '& .resize-handle': {
-                opacity: 1,
-                width: '3px',
+            ...(isResizing && {
+              '& .icon-separator rect': {
+                width: 3,
+                rx: 1.5,
+                x: 10.5,
               },
             }),
+            '& svg': {
+              pointerEvents: 'none',
+            },
           }}
         >
           <Box
-            className="resize-handle"
+            className="icon-separator"
             draggable={false}
             onDragStart={(e) => {
               e.stopPropagation();
               e.preventDefault();
             }}
             sx={{
-              width: '14px',
-              height: '100%',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              minHeight: 39,
+              color: 'inherit',
+              transition: 'color 120ms ease',
               userSelect: 'none',
               pointerEvents: 'auto',
             }}
           >
-            {/* Visual column separator similar to MUI DataGrid — always visible */}
-            <Box
-              sx={{
-                minHeight: 39,
-
-                display: 'flex',
-                alignItems: 'center',
-                color: 'divider',
-                opacity: 1,
-              }}
+            <svg
+              focusable="false"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width={16}
+              height={24}
+              role="presentation"
             >
-              <svg
-                focusable="false"
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                width={16}
-                height={24}
-                role="presentation"
-              >
-                <rect width="1" height="24" x="11.5" rx="0.5" fill="currentColor" />
-              </svg>
-            </Box>
+              <rect width="1" height="24" x="11.5" rx="0.5" fill="currentColor" />
+            </svg>
           </Box>
         </Box>
       )}
@@ -301,13 +390,13 @@ export function ColumnHeader<TData, TValue>({
           <ListItemIcon>
             <ArrowUpwardIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Sort Ascending</ListItemText>
+          <ListItemText>{locale.columnMenuSortAsc}</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handleSort('desc')} disabled={!column.getCanSort()}>
           <ListItemIcon>
             <ArrowDownwardIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Sort Descending</ListItemText>
+          <ListItemText>{locale.columnMenuSortDesc}</ListItemText>
         </MenuItem>
 
         {isSorted && (
@@ -315,7 +404,7 @@ export function ColumnHeader<TData, TValue>({
             <ListItemIcon>
               <ClearIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText>Clear Sort</ListItemText>
+            <ListItemText>{locale.columnMenuClearSort}</ListItemText>
           </MenuItem>
         )}
         <Divider />
@@ -323,20 +412,20 @@ export function ColumnHeader<TData, TValue>({
           <ListItemIcon>
             <PushPinIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Pin to Left</ListItemText>
+          <ListItemText>{locale.columnMenuPinLeft}</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handlePin('right')} selected={isPinned === 'right'}>
           <ListItemIcon>
             <PushPinIcon fontSize="small" sx={{ transform: 'rotate(90deg)' }} />
           </ListItemIcon>
-          <ListItemText>Pin to Right</ListItemText>
+          <ListItemText>{locale.columnMenuPinRight}</ListItemText>
         </MenuItem>
         {isPinned && (
           <MenuItem onClick={() => handlePin(false)}>
             <ListItemIcon>
               <PushPinOutlinedIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText>Unpin</ListItemText>
+            <ListItemText>{locale.columnMenuUnpin}</ListItemText>
           </MenuItem>
         )}
         <Divider />
@@ -344,7 +433,7 @@ export function ColumnHeader<TData, TValue>({
           <ListItemIcon>
             <VisibilityOffIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Hide Column</ListItemText>
+          <ListItemText>{locale.columnMenuHide}</ListItemText>
         </MenuItem>
       </Menu>
     </Box>

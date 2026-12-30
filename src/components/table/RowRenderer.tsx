@@ -4,6 +4,7 @@ import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import type { Table, Row, Cell } from '@tanstack/react-table';
 import type { TanTableColumnDef } from '../../types/columns';
+import type { TanTableCellParams, TanTableRowParams } from '../../types/core';
 import { getCommonPinningStyles } from './utils';
 import { flexRender } from '@tanstack/react-table';
 import { ListViewRow } from './ListViewRow';
@@ -14,6 +15,7 @@ import Checkbox from '@mui/material/Checkbox';
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
 import Box from '@mui/material/Box';
+import { alpha } from '@mui/material/styles';
 
 // Wrapper for user-provided subcomponent renderFn, kept at module scope
 interface SubComponentWrapperProps<TData> {
@@ -58,6 +60,8 @@ interface Props<TData> {
   onDrop?: (e: React.DragEvent<HTMLTableRowElement>, targetRowId: string) => void;
   onDragEnd?: () => void;
   getRowStyle?: (rowId: string) => React.CSSProperties;
+  getRowClassName?: (params: TanTableRowParams<TData>) => string;
+  getCellClassName?: (params: TanTableCellParams<TData, unknown>) => string;
 }
 
 export function RowRenderer<TData>({
@@ -89,8 +93,32 @@ export function RowRenderer<TData>({
   onDrop,
   onDragEnd,
   getRowStyle,
+  getRowClassName,
+  getCellClassName,
 }: Props<TData>): React.ReactElement {
   const [hoveredRowId, setHoveredRowId] = React.useState<string | null>(null);
+  const anchor = React.useRef<string | null>(null);
+  function selectRow(row: Row<TData>, checked: boolean, shift: boolean) {
+    if (shift && row.getCanMultiSelect() && anchor.current !== null) {
+      const page = table.getRowModel().rows;
+      const start = page.findIndex((item) => item.id === anchor.current);
+      const end = page.findIndex((item) => item.id === row.id);
+      if (start >= 0 && end >= 0) {
+        table.setRowSelection((previous) => {
+          const next = { ...previous };
+          for (const item of page.slice(Math.min(start, end), Math.max(start, end) + 1)) {
+            if (!item.getCanSelect() || !item.getCanMultiSelect()) continue;
+            if (checked) next[item.id] = true;
+            else delete next[item.id];
+          }
+          return next;
+        });
+        return;
+      }
+    }
+    anchor.current = row.id;
+    row.toggleSelected(checked);
+  }
   const pageIndex = table.getState().pagination.pageIndex;
   const pageSize = table.getState().pagination.pageSize;
   const isServerSide = table.getCoreRowModel().rows.length > pageSize;
@@ -100,6 +128,7 @@ export function RowRenderer<TData>({
       {rows.map((row, index) => {
         const rowIndex = virtualRowStartIndex + index;
         const displayIndex = isServerSide ? pageIndex * pageSize + index + 1 : rowIndex + 1;
+        const isDraggedRow = dragState?.draggedRowId === row.id;
 
         if (enableListView && renderListViewItem) {
           return (
@@ -134,8 +163,22 @@ export function RowRenderer<TData>({
                   onRowClick || onRowDoubleClick || (enableEditing && editMode === 'row')
                     ? 'pointer'
                     : 'default',
+                transition:
+                  'background-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease',
                 ...(getRowStyle?.(row.id) || {}),
               }}
+              className={
+                getRowClassName
+                  ? getRowClassName({
+                      id: row.id,
+                      row: row.original,
+                      columns: table
+                        .getAllColumns()
+                        .map((c) => c.columnDef as TanTableColumnDef<TData>),
+                      rowIndex,
+                    })
+                  : undefined
+              }
             >
               {enableRowNumbering && (
                 <TableCell
@@ -174,13 +217,16 @@ export function RowRenderer<TData>({
                   <Checkbox
                     checked={row.getIsSelected()}
                     disabled={!row.getCanSelect()}
-                    onChange={row.getToggleSelectedHandler()}
+                    onChange={(e) =>
+                      selectRow(row, e.target.checked, (e.nativeEvent as MouseEvent).shiftKey)
+                    }
                     onClick={(e) => {
                       e.stopPropagation();
                       if (enableCellSelection) setSelectedCell(null);
                     }}
+                    name={`select-row-${row.id}`}
                     size={currentDensity === 'compact' ? 'small' : 'medium'}
-                    aria-label={`Select row ${displayIndex}`}
+                    slotProps={{ input: { 'aria-label': `Select row ${displayIndex}` } }}
                   />
                 </TableCell>
               )}
@@ -191,8 +237,12 @@ export function RowRenderer<TData>({
                     p: cellPadding,
                     width: 40,
                     cursor: 'grab',
-                    opacity: hoveredRowId === row.id || dragState?.isDragging ? 1 : 0,
+                    opacity: hoveredRowId === row.id || dragState?.isDragging ? 1 : 0.28,
+                    color: isDraggedRow ? 'primary.main' : 'text.secondary',
                     transition: 'opacity 0.2s ease',
+                    '&:active': {
+                      cursor: 'grabbing',
+                    },
                   }}
                   onMouseEnter={() => setHoveredRowId(row.id)}
                   onMouseLeave={() => setHoveredRowId(null)}
@@ -208,62 +258,152 @@ export function RowRenderer<TData>({
                 </TableCell>
               )}
 
-              {row.getVisibleCells().map((cell: Cell<TData, unknown>) => {
+              {row.getVisibleCells().map((cell: Cell<TData, unknown>, index: number) => {
+                const visibleCells = row.getVisibleCells();
+                const firstRightPinnedIdx = visibleCells.findIndex(
+                  (c) => c.column.getIsPinned() === 'right',
+                );
+                const fillerIndex =
+                  firstRightPinnedIdx === -1 ? visibleCells.length : firstRightPinnedIdx;
+
                 const columnDef = cell.column.columnDef as TanTableColumnDef<TData>;
                 const align = columnDef.align || 'left';
+                const isCellSelected =
+                  enableCellSelection &&
+                  selectedCell?.rowId === row.id &&
+                  selectedCell?.colId === cell.column.id;
+                const isPinnedCell = Boolean(cell.column.getIsPinned());
+
+                const cellClassNames: string[] = [];
+                if (columnDef.cellClassName) {
+                  const className =
+                    typeof columnDef.cellClassName === 'function'
+                      ? columnDef.cellClassName({
+                          id: cell.id,
+                          row,
+                          cell,
+                          column: cell.column,
+                          value: cell.getValue(),
+                          rowIndex,
+                          colIndex: index,
+                        } as TanTableCellParams<TData, unknown>)
+                      : columnDef.cellClassName;
+                  cellClassNames.push(className);
+                }
+                if (getCellClassName) {
+                  cellClassNames.push(
+                    getCellClassName({
+                      id: cell.id,
+                      row,
+                      cell,
+                      column: cell.column,
+                      value: cell.getValue(),
+                      rowIndex,
+                      colIndex: index,
+                    } as TanTableCellParams<TData, unknown>),
+                  );
+                }
 
                 return (
-                  <TableCell
-                    key={cell.id}
-                    data-row-id={row.id}
-                    data-col-id={cell.column.id}
-                    align={align}
-                    onClick={(e) => {
-                      if (enableCellSelection) {
-                        e.stopPropagation();
-                        setSelectedCell({
-                          rowId: row.id,
-                          colId: cell.column.id,
-                        });
-                      }
-                    }}
-                    sx={[
-                      {
-                        p: cellPadding,
-                        width: cell.column.getSize(),
-
-                        minWidth: (cell.column.columnDef as TanTableColumnDef<TData>).minSize,
-
-                        maxWidth: (cell.column.columnDef as TanTableColumnDef<TData>).maxSize,
-
-                        ...getCommonPinningStyles(cell.column),
-                      },
-                      enableCellSelection &&
-                        selectedCell?.rowId === row.id &&
-                        selectedCell?.colId === cell.column.id && {
-                          outline: '2px solid',
-                          outlineColor: 'primary.main',
-                          outlineOffset: '-2px',
-                          zIndex: 1,
+                  <React.Fragment key={cell.id}>
+                    {index === fillerIndex && (
+                      <TableCell key="filler" sx={{ p: 0, minWidth: 0, width: 'auto' }} />
+                    )}
+                    <TableCell
+                      data-row-id={row.id}
+                      data-col-id={cell.column.id}
+                      tabIndex={enableCellSelection ? -1 : undefined}
+                      align={align}
+                      className={cellClassNames.length > 0 ? cellClassNames.join(' ') : undefined}
+                      onClick={(e) => {
+                        if (
+                          enableRowSelection &&
+                          row.getCanSelect() &&
+                          row.getCanMultiSelect() &&
+                          (e.shiftKey || e.ctrlKey || e.metaKey) &&
+                          !(e.target as Element).closest(
+                            'a,button,input,textarea,select,[role="button"]',
+                          )
+                        ) {
+                          e.stopPropagation();
+                          selectRow(row, e.shiftKey || !row.getIsSelected(), e.shiftKey);
+                          return;
+                        }
+                        if (enableCellSelection) {
+                          e.stopPropagation();
+                          setSelectedCell({
+                            rowId: row.id,
+                            colId: cell.column.id,
+                          });
+                        }
+                      }}
+                      sx={[
+                        {
+                          p: cellPadding,
+                          width: cell.column.getSize(),
+                          minWidth: (cell.column.columnDef as TanTableColumnDef<TData>).minSize,
+                          maxWidth: (cell.column.columnDef as TanTableColumnDef<TData>).maxSize,
+                          ...getCommonPinningStyles(cell.column, {
+                            surface: 'cell',
+                          }),
                         },
-                    ]}
-                    onDoubleClick={(e) => {
-                      if (enableEditing && editMode === 'cell') {
-                        e.stopPropagation();
-                        startCellEdit(row, cell.column.id);
-                      }
-                    }}
-                  >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
+                        isPinnedCell && {
+                          '.MuiTableRow-root:hover &': {
+                            backgroundImage: (theme) =>
+                              `linear-gradient(${theme.palette.action.hover} 0 100%)`,
+                          },
+                          '.MuiTableRow-root.Mui-selected &': {
+                            backgroundImage: (theme) =>
+                              `linear-gradient(${alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity)} 0 100%)`,
+                          },
+                          '.MuiTableRow-root.Mui-selected:hover &': {
+                            backgroundImage: (theme) =>
+                              `linear-gradient(${alpha(
+                                theme.palette.primary.main,
+                                theme.palette.action.selectedOpacity +
+                                  theme.palette.action.hoverOpacity,
+                              )} 0 100%)`,
+                          },
+                        },
+                        isCellSelected && {
+                          backgroundColor: (theme) => theme.palette.action.selected,
+                          '&:hover': {
+                            backgroundColor: (theme) => theme.palette.action.hover,
+                          },
+                          boxShadow: (theme) => `inset 0 0 0 2px ${theme.palette.primary.main}`,
+                          zIndex: isPinnedCell ? 3 : 1,
+                        },
+                      ]}
+                      onDoubleClick={(e) => {
+                        if (enableEditing && editMode === 'cell') {
+                          e.stopPropagation();
+                          startCellEdit(row, cell.column.id);
+                        }
+                      }}
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  </React.Fragment>
                 );
               })}
+              {(() => {
+                const visibleCells = row.getVisibleCells();
+                const firstRightPinnedIdx = visibleCells.findIndex(
+                  (c) => c.column.getIsPinned() === 'right',
+                );
+                const fillerIndex =
+                  firstRightPinnedIdx === -1 ? visibleCells.length : firstRightPinnedIdx;
+                return fillerIndex === visibleCells.length ? (
+                  <TableCell key="filler" sx={{ p: 0, minWidth: 0, width: 'auto' }} />
+                ) : null;
+              })()}
             </TableRow>
             {enableExpanding && row.getIsExpanded() && renderSubComponent && (
               <TableRow>
                 <TableCell
                   colSpan={
                     table.getAllColumns().length +
+                    1 + // Added 1 for the filler column
                     (enableRowNumbering ? 1 : 0) +
                     (enableRowSelection ? 1 : 0) +
                     (enableExpanding ? 1 : 0) +

@@ -43,7 +43,7 @@ export const BooleanCell = memo(function BooleanCell<TData>({
           onChange={handleChange}
           disabled={!editable}
           size="small"
-          aria-label={labels[boolValue ? 'true' : 'false']}
+          slotProps={{ input: { 'aria-label': labels[boolValue ? 'true' : 'false'] } }}
         />
       );
 
@@ -54,7 +54,7 @@ export const BooleanCell = memo(function BooleanCell<TData>({
           onChange={handleChange}
           disabled={!editable}
           size="small"
-          aria-label={labels[boolValue ? 'true' : 'false']}
+          slotProps={{ input: { 'aria-label': labels[boolValue ? 'true' : 'false'] } }}
         />
       );
 
@@ -63,6 +63,7 @@ export const BooleanCell = memo(function BooleanCell<TData>({
       const customIcon = icons && (boolValue ? icons.true : icons.false);
       return (
         <Box
+          role="img"
           sx={{
             display: 'flex',
             justifyContent: 'center',

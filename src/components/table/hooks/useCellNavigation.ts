@@ -67,6 +67,15 @@ export function useCellNavigation<TData>({
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        (target.closest('input, textarea, select, [role="combobox"]') ||
+          (target instanceof HTMLElement && target.isContentEditable))
+      ) {
+        return;
+      }
+
       // Ctrl+C or Cmd+C - Copy cell/row content
       if ((event.ctrlKey || event.metaKey) && event.key === 'c') {
         const selectedRows = table.getSelectedRowModel().rows;
@@ -190,7 +199,11 @@ export function useCellNavigation<TData>({
         }
 
         // Ctrl+Z / Cmd+Z - Undo
-        if ((event.ctrlKey || event.metaKey) && event.key === 'z' && !event.shiftKey) {
+        if (
+          (event.ctrlKey || event.metaKey) &&
+          event.key.toLowerCase() === 'z' &&
+          !event.shiftKey
+        ) {
           if (canUndo?.()) {
             onUndo?.();
             event.preventDefault();
@@ -200,7 +213,7 @@ export function useCellNavigation<TData>({
         // Ctrl+Y / Cmd+Y or Ctrl+Shift+Z / Cmd+Shift+Z - Redo
         if (
           (event.ctrlKey || event.metaKey) &&
-          (event.key === 'y' || (event.key === 'z' && event.shiftKey))
+          (event.key === 'y' || (event.key.toLowerCase() === 'z' && event.shiftKey))
         ) {
           if (canRedo?.()) {
             onRedo?.();
@@ -216,6 +229,7 @@ export function useCellNavigation<TData>({
       enableEditing,
       editMode,
       isEditing,
+      onStartCellEdit,
       onCancelEdit,
       canUndo,
       canRedo,

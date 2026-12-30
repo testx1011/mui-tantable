@@ -4,6 +4,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import type { CellRendererProps, ActionCellConfig } from '../../types';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
@@ -22,17 +23,18 @@ export const ActionCell = memo(function ActionCell<TData>(
   },
 ): React.ReactNode {
   const { row, column, isEditing, onSave, onCancel } = props;
+  const locale = useLocaleText();
   const config = (column.columnDef as { cellConfig?: ActionCellConfig })?.cellConfig;
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
   if (isEditing) {
     return (
       <Box sx={{ display: 'flex', gap: 1 }}>
-        <Tooltip title="Save">
+        <Tooltip title={locale.actionSave}>
           <IconButton
             size="small"
             color="primary"
-            aria-label="Save changes"
+            aria-label={locale.actionSaveChanges}
             onClick={(e) => {
               e.stopPropagation();
               onSave?.();
@@ -41,11 +43,11 @@ export const ActionCell = memo(function ActionCell<TData>(
             <SaveIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Tooltip title="Cancel">
+        <Tooltip title={locale.actionCancel}>
           <IconButton
             size="small"
             color="error"
-            aria-label="Cancel changes"
+            aria-label={locale.actionCancelChanges}
             onClick={(e) => {
               e.stopPropagation();
               onCancel?.();
@@ -104,7 +106,7 @@ export const ActionCell = memo(function ActionCell<TData>(
         <IconButton
           size="small"
           onClick={handleMenuOpen}
-          aria-label="Open actions menu"
+          aria-label={locale.actionOpenMenu}
           aria-haspopup="menu"
         >
           {menuIcon || <MoreVertIcon />}
@@ -133,7 +135,7 @@ export const ActionCell = memo(function ActionCell<TData>(
   }
 
   return (
-    <Box sx={{ display: 'flex', gap: 0.5 }} role="group" aria-label="Row actions">
+    <Box sx={{ display: 'flex', gap: 0.5 }} role="group" aria-label={locale.actionRowActions}>
       {visibleActions.map((action) => (
         <IconButton
           key={action.label}

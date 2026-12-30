@@ -1,5 +1,6 @@
 import type { Density } from '../../types/core';
 import { JSX } from 'react';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -23,6 +24,7 @@ export function DensityMenu({
   menuId,
   labelledBy,
 }: Props): JSX.Element {
+  const locale = useLocaleText();
   return (
     <Menu
       id={menuId}
@@ -38,7 +40,7 @@ export function DensityMenu({
         }}
         selected={density === 'compact'}
       >
-        Compact
+        {locale.densityCompact}
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -47,7 +49,7 @@ export function DensityMenu({
         }}
         selected={density === 'standard'}
       >
-        Standard
+        {locale.densityStandard}
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -56,7 +58,7 @@ export function DensityMenu({
         }}
         selected={density === 'comfortable'}
       >
-        Comfortable
+        {locale.densityComfortable}
       </MenuItem>
     </Menu>
   );

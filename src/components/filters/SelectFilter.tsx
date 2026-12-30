@@ -1,5 +1,6 @@
 import type { Column } from '@tanstack/react-table';
 import { SelectFilterConfig } from '../../types/filters';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
@@ -12,11 +13,12 @@ interface SelectFilterProps<TData> {
 }
 
 export function SelectFilter<TData>({ column, config }: SelectFilterProps<TData>): React.ReactNode {
+  const locale = useLocaleText();
   if (!config || !config.options) {
     return null;
   }
 
-  const { options, placeholder = 'Select...' } = config;
+  const { options, placeholder = locale.filterSelectPlaceholder } = config;
   const columnFilterValue = column.getFilterValue();
 
   return (
@@ -28,7 +30,7 @@ export function SelectFilter<TData>({ column, config }: SelectFilterProps<TData>
         label={placeholder}
       >
         <MenuItem value="">
-          <em>All</em>
+          <em>{locale.filterSelectAll}</em>
         </MenuItem>
         {options.map((option) => (
           <MenuItem key={String(option.value)} value={option.value as string | number}>

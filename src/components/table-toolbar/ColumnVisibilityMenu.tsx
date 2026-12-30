@@ -1,6 +1,7 @@
 import type { Table } from '@tanstack/react-table';
 import type { TanTableColumnDef } from '../../types/columns';
 import { JSX } from 'react';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -32,6 +33,7 @@ export function ColumnVisibilityMenu<TData>({
   menuId,
   labelledBy,
 }: Props<TData>): JSX.Element {
+  const locale = useLocaleText();
   return (
     <Menu
       id={menuId}
@@ -49,7 +51,7 @@ export function ColumnVisibilityMenu<TData>({
       <Box sx={{ px: 2, py: 1 }}>
         <TextField
           size="small"
-          placeholder="Search columns..."
+          placeholder={locale.columnVisibilitySearch}
           fullWidth
           value={columnSearch}
           onChange={(e) => setColumnSearch(e.target.value)}
@@ -58,53 +60,47 @@ export function ColumnVisibilityMenu<TData>({
           variant="outlined"
           slotProps={{
             input: {
-              'aria-label': 'Search columns',
+              'aria-label': locale.columnVisibilitySearchAriaLabel,
             },
           }}
         />
       </Box>
       <Divider />
       <Box sx={{ maxHeight: 300, overflow: 'auto' }}>
-        {table
-          .getAllLeafColumns()
-          .filter((column) => {
-            const columnDef = column.columnDef as TanTableColumnDef<TData>;
-            const header = typeof columnDef.header === 'string' ? columnDef.header : column.id;
-            return header.toLowerCase().includes(columnSearch.toLowerCase());
-          })
-          .map((column) => {
-            const columnDef = column.columnDef as TanTableColumnDef<TData>;
-            if (columnDef.enableHiding === false) return null;
+        {table.getAllLeafColumns().flatMap((column) => {
+          const columnDef = column.columnDef as TanTableColumnDef<TData>;
+          const header = typeof columnDef.header === 'string' ? columnDef.header : column.id;
 
-            const header = typeof columnDef.header === 'string' ? columnDef.header : column.id;
+          if (!header.toLowerCase().includes(columnSearch.toLowerCase())) return [];
+          if (columnDef.enableHiding === false) return [];
 
-            return (
-              <MenuItem
-                key={column.id}
-                dense
-                onClick={(e) => {
-                  const target = e.target as HTMLElement;
-                  if (target.tagName !== 'INPUT') {
-                    column.toggleVisibility();
-                  }
-                }}
-                role="menuitemcheckbox"
-                aria-checked={column.getIsVisible()}
-              >
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={column.getIsVisible()}
-                      onChange={column.getToggleVisibilityHandler()}
-                      size="small"
-                    />
-                  }
-                  label={header}
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </MenuItem>
-            );
-          })}
+          return [
+            <MenuItem
+              key={column.id}
+              dense
+              onClick={(e) => {
+                const target = e.target as HTMLElement;
+                if (target.tagName !== 'INPUT') {
+                  column.toggleVisibility();
+                }
+              }}
+              role="menuitemcheckbox"
+              aria-checked={column.getIsVisible()}
+            >
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={column.getIsVisible()}
+                    onChange={column.getToggleVisibilityHandler()}
+                    size="small"
+                  />
+                }
+                label={header}
+                onClick={(e) => e.stopPropagation()}
+              />
+            </MenuItem>,
+          ];
+        })}
       </Box>
       <Divider />
       <Box sx={{ p: 1, display: 'flex', justifyContent: 'space-between' }}>
@@ -113,23 +109,23 @@ export function ColumnVisibilityMenu<TData>({
             checked={table.getIsAllColumnsVisible()}
             indeterminate={table.getIsSomeColumnsVisible() && !table.getIsAllColumnsVisible()}
             onChange={table.getToggleAllColumnsVisibilityHandler()}
-            aria-label="Select all columns"
+            slotProps={{ input: { 'aria-label': locale.columnVisibilitySelectAll } }}
           />
-          <Typography variant="body2">All</Typography>
+          <Typography variant="body2">{locale.columnVisibilityAll}</Typography>
         </Box>
         <Box>
           <Box
             component="button"
             onClick={() => table.resetColumnVisibility()}
-            aria-label="Reset column visibility"
-            style={{
+            aria-label={locale.columnVisibilityResetAriaLabel}
+            sx={{
               background: 'none',
               border: 'none',
               padding: 0,
               cursor: 'pointer',
             }}
           >
-            Reset
+            {locale.columnVisibilityReset}
           </Box>
         </Box>
       </Box>

@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useFilterState } from './useFilterState';
 import type { Column, Table } from '@tanstack/react-table';
-import { FilterValue, FilterOperator } from '../../utils/filters';
+import type { FilterOperator } from '../../utils/filters';
 import { DateFilterConfig } from '../../types/filters';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
@@ -16,39 +17,13 @@ interface DateFilterProps<TData> {
 }
 
 export function DateFilter<TData>({ column, config }: DateFilterProps<TData>): React.ReactElement {
-  const { startPlaceholder = 'Start', endPlaceholder = 'End' } = config || {};
+  const locale = useLocaleText();
+  const {
+    startPlaceholder = locale.filterPlaceholderStart,
+    endPlaceholder = locale.filterPlaceholderEnd,
+  } = config || {};
 
-  const columnFilterValue = column.getFilterValue() as FilterValue | undefined;
-
-  const [operator, setOperator] = useState<FilterOperator>(columnFilterValue?.operator || 'equals');
-
-  const [value, setValue] = useState<string>(
-    columnFilterValue?.value ? String(columnFilterValue.value) : '',
-  );
-
-  const [value2, setValue2] = useState<string>(
-    columnFilterValue?.value2 ? String(columnFilterValue.value2) : '',
-  );
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (
-        value === '' &&
-        operator !== 'isEmpty' &&
-        operator !== 'isNotEmpty' &&
-        operator !== 'between'
-      ) {
-        column.setFilterValue(undefined);
-      } else if (operator === 'between' && (value === '' || value2 === '')) {
-        if (value === '' && value2 === '') column.setFilterValue(undefined);
-        else column.setFilterValue({ operator, value, value2 });
-      } else {
-        column.setFilterValue({ operator, value, value2 });
-      }
-    }, 300);
-
-    return () => clearTimeout(timeout);
-  }, [value, value2, operator, column]);
+  const { operator, setOperator, value, setValue, value2, setValue2 } = useFilterState({ column });
 
   return (
     <Box sx={{ display: 'flex', gap: 1 }}>
@@ -58,15 +33,15 @@ export function DateFilter<TData>({ column, config }: DateFilterProps<TData>): R
           onChange={(e) => setOperator(e.target.value as FilterOperator)}
           displayEmpty
         >
-          <MenuItem value="equals">Equals</MenuItem>
-          <MenuItem value="notEquals">Not equal</MenuItem>
-          <MenuItem value="greaterThan">After</MenuItem>
-          <MenuItem value="greaterThanOrEqual">After or equal</MenuItem>
-          <MenuItem value="lessThan">Before</MenuItem>
-          <MenuItem value="lessThanOrEqual">Before or equal</MenuItem>
-          <MenuItem value="between">Between</MenuItem>
-          <MenuItem value="isEmpty">Empty</MenuItem>
-          <MenuItem value="isNotEmpty">Not empty</MenuItem>
+          <MenuItem value="equals">{locale.filterOperatorEquals}</MenuItem>
+          <MenuItem value="notEquals">{locale.filterOperatorNotEqual}</MenuItem>
+          <MenuItem value="greaterThan">{locale.filterOperatorAfter}</MenuItem>
+          <MenuItem value="greaterThanOrEqual">{locale.filterOperatorAfterOrEqual}</MenuItem>
+          <MenuItem value="lessThan">{locale.filterOperatorBefore}</MenuItem>
+          <MenuItem value="lessThanOrEqual">{locale.filterOperatorBeforeOrEqual}</MenuItem>
+          <MenuItem value="between">{locale.filterOperatorBetween}</MenuItem>
+          <MenuItem value="isEmpty">{locale.filterOperatorEmpty}</MenuItem>
+          <MenuItem value="isNotEmpty">{locale.filterOperatorNotEmpty}</MenuItem>
         </Select>
       </FormControl>
       {operator !== 'isEmpty' && operator !== 'isNotEmpty' && (

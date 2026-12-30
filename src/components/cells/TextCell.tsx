@@ -1,7 +1,8 @@
-import React, { useCallback, memo } from 'react';
+import { useCallback, memo } from 'react';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import type { CellRendererProps, TextCellConfig } from '../../types';
 import { truncateText, transformText } from '../../utils/formatters';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import Typography from '@mui/material/Typography';
 import Tooltip from '@mui/material/Tooltip';
@@ -14,10 +15,29 @@ export const TextCell = memo(function TextCell<TData>({
 }: CellRendererProps<TData> & { config?: TextCellConfig }): React.ReactNode {
   const value = getValue();
   const config = (column.columnDef as { cellConfig?: TextCellConfig })?.cellConfig;
+  const locale = useLocaleText();
 
   const { maxLength, showTooltip = true, transform, enableCopy = false } = config || {};
 
-  if (value == null || value === '') {
+  const isEmpty = value == null || value === '';
+
+  let displayValue = '';
+  if (!isEmpty) {
+    displayValue = String(value);
+    if (transform) {
+      displayValue = transformText(displayValue, transform);
+    }
+  }
+
+  const handleCopy = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      navigator.clipboard.writeText(displayValue);
+    },
+    [displayValue],
+  );
+
+  if (isEmpty) {
     return (
       <Typography variant="body2" color="text.secondary">
         —
@@ -25,18 +45,8 @@ export const TextCell = memo(function TextCell<TData>({
     );
   }
 
-  let displayValue = String(value);
-  if (transform) {
-    displayValue = transformText(displayValue, transform);
-  }
-
   const isTruncated = maxLength && displayValue.length > maxLength;
   const truncatedValue = isTruncated ? truncateText(displayValue, maxLength) : displayValue;
-
-  const handleCopy = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(displayValue);
-  }, [displayValue]);
 
   const content = (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -47,7 +57,7 @@ export const TextCell = memo(function TextCell<TData>({
         <IconButton
           size="small"
           onClick={handleCopy}
-          aria-label="Copy cell value"
+          aria-label={locale.cellCopyValue}
           sx={{ opacity: 0.6, '&:hover': { opacity: 1 } }}
         >
           <ContentCopyIcon fontSize="small" />

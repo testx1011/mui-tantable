@@ -2,6 +2,7 @@ import { JSX } from 'react';
 import type { Column } from '@tanstack/react-table';
 import { NumberFilterConfig } from '../../types/filters';
 import { useFilterState } from './useFilterState';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
@@ -15,7 +16,13 @@ interface NumberFilterProps<TData> {
 }
 
 export function NumberFilter<TData>({ column, config }: NumberFilterProps<TData>): JSX.Element {
-  const { minPlaceholder = 'Min', maxPlaceholder = 'Max', step, debounce } = config || {};
+  const locale = useLocaleText();
+  const {
+    minPlaceholder = locale.filterPlaceholderMin,
+    maxPlaceholder = locale.filterPlaceholderMax,
+    step,
+    debounce,
+  } = config || {};
 
   const { operator, setOperator, value, setValue, value2, setValue2 } = useFilterState({
     column,
@@ -31,22 +38,22 @@ export function NumberFilter<TData>({ column, config }: NumberFilterProps<TData>
           onChange={(e) => setOperator(e.target.value as typeof operator)}
           displayEmpty
         >
-          <MenuItem value="equals">Equals</MenuItem>
-          <MenuItem value="notEquals">Not equal</MenuItem>
-          <MenuItem value="greaterThan">Greater than</MenuItem>
-          <MenuItem value="greaterThanOrEqual">Greater or equal</MenuItem>
-          <MenuItem value="lessThan">Less than</MenuItem>
-          <MenuItem value="lessThanOrEqual">Less or equal</MenuItem>
-          <MenuItem value="between">Between</MenuItem>
-          <MenuItem value="isEmpty">Empty</MenuItem>
-          <MenuItem value="isNotEmpty">Not empty</MenuItem>
+          <MenuItem value="equals">{locale.filterOperatorEquals}</MenuItem>
+          <MenuItem value="notEquals">{locale.filterOperatorNotEqual}</MenuItem>
+          <MenuItem value="greaterThan">{locale.filterOperatorGreaterThan}</MenuItem>
+          <MenuItem value="greaterThanOrEqual">{locale.filterOperatorGreaterOrEqual}</MenuItem>
+          <MenuItem value="lessThan">{locale.filterOperatorLessThan}</MenuItem>
+          <MenuItem value="lessThanOrEqual">{locale.filterOperatorLessOrEqual}</MenuItem>
+          <MenuItem value="between">{locale.filterOperatorBetween}</MenuItem>
+          <MenuItem value="isEmpty">{locale.filterOperatorEmpty}</MenuItem>
+          <MenuItem value="isNotEmpty">{locale.filterOperatorNotEmpty}</MenuItem>
         </Select>
       </FormControl>
       {operator !== 'isEmpty' && operator !== 'isNotEmpty' && (
         <TextField
           size="small"
           type="number"
-          placeholder={operator === 'between' ? minPlaceholder : 'Value'}
+          placeholder={operator === 'between' ? minPlaceholder : locale.filterPlaceholderValue}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           fullWidth

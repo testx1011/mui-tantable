@@ -1,4 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { DraftFilters } from './useFilterState';
+import { filterLink } from '../table/filterRows';
+import type { FilterValue } from '../../utils/filters';
 import CloseIcon from '@mui/icons-material/Close';
 import AddIcon from '@mui/icons-material/Add';
 import type { Table, Column } from '@tanstack/react-table';
@@ -17,6 +20,7 @@ import {
   MultiSelectFilterConfig,
   TanTableColumnDef,
 } from '../../types';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
@@ -30,6 +34,7 @@ import InputLabel from '@mui/material/InputLabel';
 
 interface FilterPanelProps<TData> {
   table: Table<TData>;
+  onClose?: () => void;
 }
 
 // helper component to render filter input
@@ -60,110 +65,148 @@ function FilterInput<TData>({
   }
 }
 
-export function FilterPanel<TData>({ table }: FilterPanelProps<TData>): React.ReactElement {
-  // Initialize with currently active filters
-  const [filterRows, setFilterRows] = useState<string[]>(() =>
-    table.getState().columnFilters.map((f) => f.id),
-  );
-  const columnFilters = table.getState().columnFilters;
-
-  const allColumns = table.getAllColumns().filter((col) => col.getCanFilter());
-
-  // Sync with table state if it changes externally (optional, but good for consistency)
-  // For now, we'll trust local state + user actions, but if we wanted to support
-  // external clearing, we'd need a useEffect here.
-  useEffect(() => {
-    const currentFilters = columnFilters.map((f) => f.id);
-    // If the table has filters that we don't know about, add them.
-    // If the table lacks filters we have... well, maybe we are just editing them and they are empty.
-    // So we only add missing ones.
-    setFilterRows((prev) => {
-      const newRows = [...prev];
-      let changed = false;
-      currentFilters.forEach((id) => {
-        if (!newRows.includes(id)) {
-          newRows.push(id);
-          changed = true;
-        }
-      });
-      return changed ? newRows : prev;
-    });
-  }, [columnFilters]);
+export function FilterPanel<TData>({
+  table,
+  onClose,
+}: FilterPanelProps<TData>): React.ReactElement {
+  const locale = useLocaleText();
+  const [draft, setDraft] = useState(table.getState().columnFilters);
+  const [link, setLink] = useState(filterLink(table.getState()));
+  const allColumns = table.getAllLeafColumns().filter((col) => col.getCanFilter());
+  const filterRows = draft.map((f) => f.id);
+  const invalidRange = draft.some(({ value }) => {
+    const filter = value as FilterValue | undefined;
+    if (filter?.operator !== 'between') return false;
+    const { value: from, value2: to } = filter;
+    return from == null || to == null || from === '' || to === '' || from > to;
+  });
+  const apply = () => {
+    const columnFilters = draft.filter((f) => f.value !== undefined);
+    table.setState((prev) => ({
+      ...prev,
+      columnFilters,
+      filterLinkOperator: columnFilters.length > 1 ? link : 'and',
+      pagination: { ...prev.pagination, pageIndex: 0 },
+    }));
+    onClose?.();
+  };
 
   const handleAddFilter = () => {
     const usedIds = filterRows;
     const nextCol = allColumns.find((col) => !usedIds.includes(col.id));
     if (nextCol) {
-      setFilterRows([...filterRows, nextCol.id]);
+      setDraft([...draft, { id: nextCol.id, value: undefined }]);
     }
   };
 
   const handleRemoveFilter = (columnId: string) => {
-    setFilterRows(filterRows.filter((id) => id !== columnId));
-    table.getColumn(columnId)?.setFilterValue(undefined);
+    setDraft(draft.filter((f) => f.id !== columnId));
   };
 
   const handleColumnChange = (oldId: string, newId: string) => {
     if (oldId === newId) return;
-    // Clear old filter
-    table.getColumn(oldId)?.setFilterValue(undefined);
-    // Update row to new column
-    setFilterRows(filterRows.map((id) => (id === oldId ? newId : id)));
+    setDraft(draft.map((f) => (f.id === oldId ? { id: newId, value: undefined } : f)));
   };
 
   return (
-    <Box sx={{ p: 2, minWidth: 600, maxWidth: 800 }}>
-      <Typography variant="h6" sx={{ mb: 2 }}>
-        Filters
-      </Typography>
-      <Stack spacing={2}>
-        {filterRows.length === 0 && (
-          <Typography variant="body2" color="text.secondary">
-            No active filters.
-          </Typography>
-        )}
-        {filterRows.map((colId) => {
-          const column = table.getColumn(colId);
-          if (!column) return null;
+    <DraftFilters.Provider value>
+      <Box sx={{ p: 2, width: 'min(760px, calc(100vw - 32px))', boxSizing: 'border-box' }}>
+        <Typography variant="h6" sx={{ mb: 2 }}>
+          {locale.filterPanelTitle}
+        </Typography>
+        <Stack spacing={2}>
+          {filterRows.length === 0 && (
+            <Typography variant="body2" color="text.secondary">
+              {locale.filterPanelNoActive}
+            </Typography>
+          )}
+          {draft.length > 1 && (
+            <Select
+              size="small"
+              value={link}
+              onChange={(e) => setLink(e.target.value as typeof link)}
+              inputProps={{ 'aria-label': locale.filterPanelTitle }}
+            >
+              <MenuItem value="and">{locale.filterPanelAll}</MenuItem>
+              <MenuItem value="or">{locale.filterPanelAny}</MenuItem>
+            </Select>
+          )}
+          {draft.map(({ id: colId, value }) => {
+            const column = table.getColumn(colId);
+            if (!column) return null;
 
-          return (
-            <Box key={colId} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-              <FormControl size="small" sx={{ minWidth: 150 }}>
-                <InputLabel>Column</InputLabel>
-                <Select
-                  value={colId}
-                  label="Column"
-                  onChange={(e) => handleColumnChange(colId, e.target.value)}
-                >
-                  {allColumns.map((col) => (
-                    <MenuItem key={col.id} value={col.id}>
-                      {flexRenderHeader(col)}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <Box sx={{ flexGrow: 1, minWidth: 250 }}>
-                <FilterInput column={column} table={table} />
-              </Box>
-              <IconButton
-                size="small"
-                onClick={() => handleRemoveFilter(colId)}
-                aria-label={`Remove filter for ${column?.columnDef.header || colId}`}
+            return (
+              <Box
+                key={colId}
+                sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}
               >
-                <CloseIcon />
-              </IconButton>
-            </Box>
-          );
-        })}
-        <Button
-          startIcon={<AddIcon />}
-          onClick={handleAddFilter}
-          disabled={filterRows.length >= allColumns.length}
-        >
-          Add filter
-        </Button>
-      </Stack>
-    </Box>
+                <FormControl size="small" sx={{ minWidth: 150 }}>
+                  <InputLabel>{locale.filterPanelColumnLabel}</InputLabel>
+                  <Select
+                    value={colId}
+                    label={locale.filterPanelColumnLabel}
+                    inputProps={{ 'aria-label': locale.filterPanelColumnLabel }}
+                    onChange={(e) => handleColumnChange(colId, e.target.value)}
+                  >
+                    {allColumns.map((col) => (
+                      <MenuItem
+                        key={col.id}
+                        value={col.id}
+                        disabled={col.id !== colId && filterRows.includes(col.id)}
+                      >
+                        {flexRenderHeader(col)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <Box sx={{ flexGrow: 1, minWidth: 250 }}>
+                  <FilterInput
+                    column={{
+                      ...column,
+                      getFilterValue: () => value,
+                      setFilterValue: (next) =>
+                        setDraft((prev) =>
+                          prev.map((f) =>
+                            f.id === colId
+                              ? { ...f, value: typeof next === 'function' ? next(f.value) : next }
+                              : f,
+                          ),
+                        ),
+                    }}
+                    table={table}
+                  />
+                </Box>
+                <IconButton
+                  size="small"
+                  onClick={() => handleRemoveFilter(colId)}
+                  aria-label={`Remove filter for ${column?.columnDef.header || colId}`}
+                >
+                  <CloseIcon />
+                </IconButton>
+              </Box>
+            );
+          })}
+          <Button
+            startIcon={<AddIcon />}
+            onClick={handleAddFilter}
+            disabled={filterRows.length >= allColumns.length}
+          >
+            {locale.filterPanelAddFilter}
+          </Button>
+          {invalidRange && (
+            <Typography role="alert" color="error">
+              {locale.filterPanelRangeError}
+            </Typography>
+          )}
+          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+            {onClose && <Button onClick={onClose}>{locale.actionCancel}</Button>}
+            <Button variant="contained" disabled={invalidRange} onClick={apply}>
+              {locale.filterPanelApply}
+            </Button>
+          </Stack>
+        </Stack>
+      </Box>
+    </DraftFilters.Provider>
   );
 }
 

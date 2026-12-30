@@ -7,9 +7,7 @@ export interface HistoryEntry<TData> {
   timestamp: number;
 }
 
-export function useEditHistory<TData>(
-  onRestoreSave?: (row: TData) => Promise<void> | void,
-): {
+export function useEditHistory<TData>(onRestoreSave?: (row: TData) => Promise<void> | void): {
   history: HistoryEntry<TData>[];
   historyIndex: number;
   addHistoryEntry: (entry: HistoryEntry<TData>) => void;
@@ -21,15 +19,18 @@ export function useEditHistory<TData>(
   const [history, setHistory] = useState<HistoryEntry<TData>[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
 
-  const addHistoryEntry = useCallback((entry: HistoryEntry<TData>) => {
-    setHistory((prev) => {
-      const newHistory = prev.slice(0, historyIndex + 1);
-      newHistory.push(entry);
-      if (newHistory.length > 50) newHistory.shift();
-      return newHistory;
-    });
-    setHistoryIndex((prev) => Math.min(prev + 1, 49));
-  }, [historyIndex]);
+  const addHistoryEntry = useCallback(
+    (entry: HistoryEntry<TData>) => {
+      setHistory((prev) => {
+        const newHistory = prev.slice(0, historyIndex + 1);
+        newHistory.push(entry);
+        if (newHistory.length > 50) newHistory.shift();
+        return newHistory;
+      });
+      setHistoryIndex((prev) => Math.min(prev + 1, 49));
+    },
+    [historyIndex],
+  );
 
   const canUndo = useCallback(() => historyIndex >= 0, [historyIndex]);
 

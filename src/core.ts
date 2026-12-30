@@ -1,0 +1,10 @@
+export { TanTable } from './components/TanTable';
+export { ErrorBoundary } from './components/ErrorBoundary';
+export { useTanTableApi } from './components/table/context/TanTableApiContext';
+export { LocaleTextProvider, useLocaleText } from './hooks/useLocaleText';
+export type { LocaleTextProviderProps } from './hooks/useLocaleText';
+export { enUS, TANTABLE_DEFAULT_LOCALE_TEXT } from './locales/enUS';
+export { esES } from './locales/esES';
+export { getTanTableLocalization } from './locales/utils';
+export * from './types';
+export * from './styles';

@@ -1,24 +1,15 @@
-import { useReducer } from 'react';
+import { lazy, Suspense, useId, useReducer } from 'react';
 import ViewColumnIcon from '@mui/icons-material/ViewColumn';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import ViewHeadlineIcon from '@mui/icons-material/ViewHeadline';
-import type { Table } from '@tanstack/react-table';
-import {
-  exportToCSV,
-  exportToJSON,
-  exportToExcel,
-  exportToPDF,
-  printTable,
-} from '../utils/exporters';
-import { FilterPanel } from './filters/FilterPanel';
+import { ErrorBoundary } from './ErrorBoundary';
 import { ExpandableSearch } from './table-toolbar/ExpandableSearch';
-import type { ToolbarConfig } from '../types/toolbar';
-import type { Density } from '../types/core';
+import type { TanTableToolbarSlotProps } from '../types/core';
 import { ColumnVisibilityMenu } from './table-toolbar/ColumnVisibilityMenu';
 import { DensityMenu } from './table-toolbar/DensityMenu';
-import { ExportMenu } from './table-toolbar/ExportMenu';
 import { ViewSwitcher } from './table-toolbar/ViewSwitcher';
+import { useLocaleText } from '../hooks/useLocaleText';
 
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
@@ -27,15 +18,15 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import Popover from '@mui/material/Popover';
 
-interface TableToolbarProps<TData> {
-  table: Table<TData>;
-  config?: ToolbarConfig<TData>;
-  density?: Density;
-  onDensityChange?: (density: Density) => void;
-  view?: 'grid' | 'list';
-  onViewChange?: (view: 'grid' | 'list') => void;
-  enableListView?: boolean;
-}
+const FilterPanel = lazy(() =>
+  import('./filters/FilterPanel').then(({ FilterPanel }) => ({ default: FilterPanel })),
+) as typeof import('./filters/FilterPanel').FilterPanel;
+
+const ExportMenu = lazy(
+  () => import('./table-toolbar/ToolbarExportMenu'),
+) as typeof import('./table-toolbar/ToolbarExportMenu').default;
+
+export type TableToolbarProps<TData> = TanTableToolbarSlotProps<TData>;
 
 export function TableToolbar<TData>({
   table,
@@ -48,7 +39,7 @@ export function TableToolbar<TData>({
 }: TableToolbarProps<TData>): React.ReactElement {
   const {
     showSearch = true,
-    searchPlaceholder = 'Search...',
+    searchPlaceholder,
     showColumnVisibility = true,
     showExport = true,
     showDensity = true,
@@ -58,6 +49,8 @@ export function TableToolbar<TData>({
     title,
     subtitle,
   } = config || {};
+
+  const locale = useLocaleText();
 
   // grouping toolbar UI state into a single reducer helps avoid
   // multiple related useState calls and satisfies react-doctor’s
@@ -121,38 +114,24 @@ export function TableToolbar<TData>({
   const activeFiltersCount = table.getState().columnFilters.length;
   const hasActiveFilters = activeFiltersCount > 0;
 
-  const filterPopoverId = filterAnchorEl ? 'table-filters-popover' : undefined;
-  const columnMenuId = columnMenuAnchor ? 'table-column-visibility-menu' : undefined;
-  const densityMenuId = densityMenuAnchor ? 'table-density-menu' : undefined;
-  const exportMenuId = exportMenuAnchor ? 'table-export-menu' : undefined;
+  const id = useId();
+  const filterPopoverId = filterAnchorEl ? `${id}-filters-popover` : undefined;
+  const columnMenuId = columnMenuAnchor ? `${id}-column-visibility-menu` : undefined;
+  const densityMenuId = densityMenuAnchor ? `${id}-density-menu` : undefined;
+  const exportMenuId = exportMenuAnchor ? `${id}-export-menu` : undefined;
 
-  const handleExport = (format: string) => {
-    dispatch({ type: 'closeExport' });
-    switch (format) {
-      case 'csv':
-        exportToCSV(table);
-        break;
-      case 'excel':
-        exportToExcel(table);
-        break;
-      case 'json':
-        exportToJSON(table);
-        break;
-      case 'pdf':
-        exportToPDF(table);
-        break;
-      case 'print':
-        printTable(table);
-        break;
-    }
-  };
+  const loadError = <span role="alert">{locale.errorMessage}</span>;
 
   const handleColumnMenuClose = () => {
     dispatch({ type: 'closeColumn' });
   };
 
   return (
-    <Toolbar role="toolbar" aria-label="Table controls" sx={{ gap: 0.5, flexWrap: 'wrap' }}>
+    <Toolbar
+      role="toolbar"
+      aria-label={locale.toolbarTableControls}
+      sx={{ gap: 0.5, flexWrap: 'wrap' }}
+    >
       {/* Title Section */}
       {(title || subtitle) && (
         <Box sx={{ flexGrow: 1 }}>
@@ -169,14 +148,18 @@ export function TableToolbar<TData>({
         <ExpandableSearch
           value={globalFilter}
           onChange={(value) => table.setGlobalFilter(value)}
-          placeholder={searchPlaceholder}
+          placeholder={searchPlaceholder ?? locale.toolbarSearchPlaceholder}
         />
       )}
       {/* Filters */}
       <IconButton
-        id="table-filters-button"
+        id={`${id}-filters-button`}
         onClick={(e) => dispatch({ type: 'openFilter', anchor: e.currentTarget })}
-        aria-label={hasActiveFilters ? `Filters (${activeFiltersCount} active)` : 'Filters'}
+        aria-label={
+          hasActiveFilters
+            ? locale.toolbarFiltersActive(activeFiltersCount)
+            : locale.toolbarFiltersLabel
+        }
         aria-pressed={hasActiveFilters}
         aria-haspopup="dialog"
         aria-expanded={Boolean(filterAnchorEl)}
@@ -191,20 +174,30 @@ export function TableToolbar<TData>({
         anchorEl={filterAnchorEl}
         onClose={() => dispatch({ type: 'closeFilter' })}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        aria-labelledby="table-filters-button"
+        aria-labelledby={`${id}-filters-button`}
         slotProps={{
-          paper: { sx: { minWidth: 350 }, role: 'dialog', 'aria-label': 'Table Filters' },
+          paper: {
+            sx: { minWidth: 350 },
+            role: 'dialog',
+            'aria-label': locale.toolbarTableFilters,
+          },
         }}
       >
-        <FilterPanel table={table} />
+        {filterAnchorEl && (
+          <ErrorBoundary fallback={loadError}>
+            <Suspense fallback={<span role="status">…</span>}>
+              <FilterPanel table={table} onClose={() => dispatch({ type: 'closeFilter' })} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
       </Popover>
       {/* Column Visibility */}
       {showColumnVisibility && (
         <>
           <IconButton
-            id="table-column-visibility-button"
+            id={`${id}-column-visibility-button`}
             onClick={(e) => dispatch({ type: 'openColumn', anchor: e.currentTarget })}
-            aria-label="Column Visibility"
+            aria-label={locale.toolbarColumnVisibility}
             aria-haspopup="menu"
             aria-expanded={Boolean(columnMenuAnchor)}
             aria-controls={columnMenuId}
@@ -219,7 +212,7 @@ export function TableToolbar<TData>({
             columnSearch={columnSearch}
             setColumnSearch={(value) => dispatch({ type: 'setColumnSearch', value })}
             menuId={columnMenuId}
-            labelledBy="table-column-visibility-button"
+            labelledBy={`${id}-column-visibility-button`}
           />
         </>
       )}
@@ -231,9 +224,9 @@ export function TableToolbar<TData>({
       {showDensity && onDensityChange && (
         <>
           <IconButton
-            id="table-density-button"
+            id={`${id}-density-button`}
             onClick={(e) => dispatch({ type: 'openDensity', anchor: e.currentTarget })}
-            aria-label="Table Density"
+            aria-label={locale.toolbarDensity}
             aria-haspopup="menu"
             aria-expanded={Boolean(densityMenuAnchor)}
             aria-controls={densityMenuId}
@@ -247,7 +240,7 @@ export function TableToolbar<TData>({
             density={density}
             onDensityChange={onDensityChange}
             menuId={densityMenuId}
-            labelledBy="table-density-button"
+            labelledBy={`${id}-density-button`}
           />
         </>
       )}
@@ -255,35 +248,45 @@ export function TableToolbar<TData>({
       {showExport && exportFormats.length > 0 && (
         <>
           <IconButton
-            id="table-export-button"
-            onClick={(e) => dispatch({ type: 'openExport', anchor: e.currentTarget })}
-            aria-label="Export table"
+            id={`${id}-export-button`}
+            onClick={(e) =>
+              dispatch(
+                exportMenuAnchor
+                  ? { type: 'closeExport' }
+                  : { type: 'openExport', anchor: e.currentTarget },
+              )
+            }
+            aria-label={locale.toolbarExport}
             aria-haspopup="menu"
             aria-expanded={Boolean(exportMenuAnchor)}
             aria-controls={exportMenuId}
           >
             <FileDownloadIcon />
           </IconButton>
-          <ExportMenu
-            anchorEl={exportMenuAnchor}
-            open={Boolean(exportMenuAnchor)}
-            onClose={() => dispatch({ type: 'closeExport' })}
-            exportFormats={exportFormats}
-            handleExport={handleExport}
-            table={table}
-            menuId={exportMenuId}
-            labelledBy="table-export-button"
-          />
+          {exportMenuAnchor && (
+            <ErrorBoundary fallback={loadError}>
+              <Suspense fallback={<span role="status">…</span>}>
+                <ExportMenu
+                  anchorEl={exportMenuAnchor}
+                  open
+                  onClose={() => dispatch({ type: 'closeExport' })}
+                  exportFormats={exportFormats}
+                  table={table}
+                  menuId={exportMenuId}
+                  labelledBy={`${id}-export-button`}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
         </>
       )}
       {/* Custom Actions */}
-      {customActions.map((action) => {
+      {customActions.map((action, idx) => {
         if (action.show === false) return null;
 
-        // use label as key; assume actions have unique labels
         return (
           <Button
-            key={action.label}
+            key={`${action.label}-${idx}`}
             onClick={() => action.onClick(table)}
             disabled={action.disabled}
             color={action.color}

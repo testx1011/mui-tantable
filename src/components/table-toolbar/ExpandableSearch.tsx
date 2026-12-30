@@ -1,7 +1,8 @@
-import { useState, useRef, JSX } from 'react';
+import { useState, useRef, useEffect, JSX } from 'react';
 import { styled } from '@mui/material/styles';
 import SearchIcon from '@mui/icons-material/Search';
 import CancelIcon from '@mui/icons-material/Cancel';
+import { useLocaleText } from '../../hooks/useLocaleText';
 
 import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
@@ -54,14 +55,26 @@ export function ExpandableSearch({
   onChange,
   placeholder = 'Search...',
 }: ExpandableSearchProps): JSX.Element {
+  const locale = useLocaleText();
   const [expanded, setExpanded] = useState(!!value);
   const inputRef = useRef<HTMLInputElement>(null);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
 
-  // el estado `expanded` se actualiza dentro de los manejadores de evento; ya no necesitamos un efecto
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current !== null) {
+        clearTimeout(focusTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleExpand = () => {
     setExpanded(true);
-    setTimeout(() => {
+    if (focusTimerRef.current !== null) {
+      clearTimeout(focusTimerRef.current);
+    }
+    focusTimerRef.current = setTimeout(() => {
+      focusTimerRef.current = null;
       inputRef.current?.focus();
     }, 100);
   };
@@ -79,11 +92,12 @@ export function ExpandableSearch({
 
   return (
     <Container>
-      <Tooltip title="Search" enterDelay={0}>
+      <Tooltip title={locale.toolbarSearchTooltip} enterDelay={0}>
         <StyledIconButton
           ownerState={{ expanded }}
           onClick={handleExpand}
           aria-hidden={expanded}
+          tabIndex={expanded ? -1 : 0}
           size="small"
         >
           <SearchIcon fontSize="small" />
@@ -102,6 +116,7 @@ export function ExpandableSearch({
         size="small"
         variant="outlined"
         slotProps={{
+          htmlInput: { 'aria-label': locale.toolbarSearchTooltip, tabIndex: expanded ? 0 : -1 },
           input: {
             startAdornment: (
               <InputAdornment position="start">
@@ -110,7 +125,12 @@ export function ExpandableSearch({
             ),
             endAdornment: value ? (
               <InputAdornment position="end">
-                <IconButton size="small" aria-label="Clear search" onClick={handleClear} edge="end">
+                <IconButton
+                  size="small"
+                  aria-label={locale.toolbarClearSearch}
+                  onClick={handleClear}
+                  edge="end"
+                >
                   <CancelIcon fontSize="small" />
                 </IconButton>
               </InputAdornment>

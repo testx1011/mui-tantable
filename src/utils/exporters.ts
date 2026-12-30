@@ -42,7 +42,7 @@ export function exportToCSV<TData>(
       .map((col) => {
         const cell = row.getAllCells().find((c) => c.column.id === col.id);
         const value = cell?.getValue() ?? '';
-        return escapeCsvValue(String(value));
+        return escapeCsvValue(value);
       })
       .join(',');
     csv += values + '\n';
@@ -68,12 +68,20 @@ export function exportToJSON<TData>(
     ? table.getAllColumns().filter((col) => columns.includes(col.id))
     : table.getVisibleLeafColumns();
 
+  // Build keys once: duplicate headers get a unique key so no column's data is lost.
+  const seen = new Map<string, number>();
+  const keys = visibleColumns.map((col) => {
+    const header = typeof col.columnDef.header === 'string' ? col.columnDef.header : col.id;
+    const count = seen.get(header) ?? 0;
+    seen.set(header, count + 1);
+    return count === 0 ? header : `${header} (${col.id})`;
+  });
+
   const data = rows.map((row) => {
     const obj: Record<string, unknown> = {};
-    visibleColumns.forEach((col) => {
+    visibleColumns.forEach((col, index) => {
       const cell = row.getAllCells().find((c) => c.column.id === col.id);
-      const header = typeof col.columnDef.header === 'string' ? col.columnDef.header : col.id;
-      obj[header] = cell?.getValue() ?? null;
+      obj[keys[index]] = cell?.getValue() ?? null;
     });
     return obj;
   });
@@ -208,11 +216,14 @@ export function exportToPDF<TData>(
 /**
  * Helper: Escape CSV value
  */
-function escapeCsvValue(value: string): string {
-  if (value.includes(',') || value.includes('"') || value.includes('\n')) {
-    return `"${value.replace(/"/g, '""')}"`;
+function escapeCsvValue(value: unknown): string {
+  // CSV formula injection: prefix string cells that start with a formula-triggering
+  // character with a quote (Excel/LibreOffice convention). Numbers stay untouched.
+  const str = typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return `"${str.replace(/"/g, '""')}"`;
   }
-  return value;
+  return str;
 }
 
 /**

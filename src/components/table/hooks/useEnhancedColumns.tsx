@@ -1,49 +1,59 @@
-import { useMemo } from 'react';
+import { createElement, lazy, Suspense, type ComponentType, useContext, useMemo } from 'react';
 import type { TanTableColumnDef, CellRendererProps } from '../../../types/columns';
 import { smartFilter } from '../../../utils/filters';
-import { EditCell } from '../../EditCell';
 import { flexRender } from '@tanstack/react-table';
-import {
-  TextCell,
-  NumberCell,
-  DateCell,
-  BooleanCell,
-  ActionCell,
-  LinkCell,
-  EmailCell,
-  ChipCell,
-  AvatarCell,
-  ProgressCell,
-  ImageCell,
-  CurrencyCell,
-} from '../../cells';
+import { ResolvedCell } from './CellResolver';
+import { canEdit } from './useEditingState';
 
-interface UseEnhancedColumnsParams<TData> {
-  columns: TanTableColumnDef<TData>[];
-  editMode: 'cell' | 'row';
-  editing: ReturnType<typeof import('./useEditingState').useEditingState<TData>>;
+const LazyEditCell = lazy(() =>
+  import('../../EditCell').then((m) => ({ default: m.EditCell })),
+) as typeof import('../../EditCell').EditCell;
+
+type ActionRendererProps<TData> = CellRendererProps<TData> & {
+  isEditing: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+};
+
+type BuiltInActionComponent = ComponentType<ActionRendererProps<unknown>>;
+
+const LazyActionCell = lazy(() =>
+  import('../../cells/ActionCell').then((m) => ({ default: m.ActionCell })),
+) as unknown as React.LazyExoticComponent<BuiltInActionComponent>;
+
+function renderBuiltInCell<TData>(
+  cellType: TanTableColumnDef<TData>['cellType'],
+  props: CellRendererProps<TData>,
+): React.ReactNode | undefined {
+  if (!cellType || cellType === 'action' || cellType === 'custom') {
+    return undefined;
+  }
+
+  return createElement(
+    Suspense,
+    { fallback: null },
+    createElement(ResolvedCell, { cellType, ...props }),
+  );
+}
+
+function renderBuiltInActionCell<TData>(props: ActionRendererProps<TData>): React.ReactNode {
+  return createElement(
+    Suspense,
+    { fallback: null },
+    createElement(LazyActionCell as React.ComponentType<ActionRendererProps<TData>>, props),
+  );
 }
 
 /**
  * Returns a new column array where each column has its `filterFn` and `cell`
  * renderer augmented based on `cellType` and editing state.
  */
-export function useEnhancedColumns<TData>({
-  columns,
-  editMode,
-  editing,
-}: UseEnhancedColumnsParams<TData>): TanTableColumnDef<TData>[] {
-  const {
-    editingRowId,
-    editingCellId,
-    editingData,
-    setEditingData,
-    isRowEditing,
-    isCellEditing,
-    save,
-    cancel,
-  } = editing;
-
+export function useEnhancedColumns<TData>(
+  columns: TanTableColumnDef<TData>[],
+  EditingContext: React.Context<
+    ReturnType<typeof import('./useEditingState').useEditingState<TData>>
+  >,
+): TanTableColumnDef<TData>[] {
   return useMemo<TanTableColumnDef<TData>[]>(() => {
     return columns.map((col) => {
       const column: TanTableColumnDef<TData> = { ...col };
@@ -53,94 +63,49 @@ export function useEnhancedColumns<TData>({
       }
 
       const originalCell = column.cell;
-      let CellComponent:
-        | React.ComponentType<Record<string, unknown>>
-        | undefined = originalCell as unknown as React.ComponentType<
-        Record<string, unknown>
-      >;
 
-      if (!CellComponent && column.cellType) {
-        switch (column.cellType) {
-          case 'text':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = TextCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'number':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = NumberCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'date':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = DateCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'boolean':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = BooleanCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'action':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = ActionCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'link':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = LinkCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'email':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = EmailCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'chip':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = ChipCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'avatar':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = AvatarCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'progress':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = ProgressCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'image':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = ImageCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          case 'currency':
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            CellComponent = CurrencyCell as unknown as React.ComponentType<Record<string, any>>;
-            break;
-          default:
-            break;
-        }
-      }
-
-      column.cell = (props: CellRendererProps<TData>) => {
+      column.cell = function EnhancedCell(props: CellRendererProps<TData>) {
+        const {
+          editingData,
+          setEditingData,
+          isRowEditing,
+          isCellEditing,
+          save,
+          cancel,
+          showValidation,
+        } = useContext(EditingContext);
         const { row, column: colInstance, getValue } = props;
         const rowEditing = isRowEditing(row);
         const cellEditing = isCellEditing(row, colInstance.id);
 
-        const isEditable =
-          typeof column.editable === 'function' ? column.editable(row) : column.editable;
-
-        if ((rowEditing || cellEditing) && isEditable !== false && column.cellType !== 'action') {
+        const key = column.accessorKey;
+        if ((rowEditing || cellEditing) && key && canEdit(row, column)) {
           return (
-            <EditCell
-              {...props}
-              value={editingData[column.accessorKey as keyof TData] ?? getValue()}
-              onChange={(value: unknown) => {
-                setEditingData((prev) => ({
-                  ...prev,
-                  [column.accessorKey as keyof TData]: value,
-                }));
-              }}
-              onSave={() => {
-                save(row);
-              }}
-              onCancel={() => {
-                cancel();
-              }}
-              cellType={column.cellType}
-            />
+            <Suspense fallback={null}>
+              <LazyEditCell
+                {...props}
+                value={
+                  Object.prototype.hasOwnProperty.call(editingData, key)
+                    ? editingData[key]
+                    : getValue()
+                }
+                validation={column.validation}
+                showValidation={showValidation}
+                onChange={(value: unknown) => {
+                  setEditingData((prev) => ({
+                    ...prev,
+                    [key]: value,
+                  }));
+                }}
+                onSave={() => {
+                  save(row);
+                }}
+                onCancel={() => {
+                  cancel();
+                }}
+                cellType={column.cellType}
+              />
+            </Suspense>
           );
         }
 
@@ -156,21 +121,20 @@ export function useEnhancedColumns<TData>({
             },
           };
 
-          if (CellComponent) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const Comp = CellComponent as React.ComponentType<Record<string, any>>;
-            return <Comp {...actionProps} />;
+          if (originalCell) {
+            return flexRender(originalCell, actionProps);
           }
-        }
 
-        if (CellComponent) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const Comp = CellComponent as React.ComponentType<Record<string, any>>;
-          return <Comp {...props} />;
+          return renderBuiltInActionCell(actionProps);
         }
 
         if (originalCell) {
           return flexRender(originalCell, props);
+        }
+
+        const builtInCell = renderBuiltInCell(column.cellType, props);
+        if (builtInCell !== undefined) {
+          return builtInCell;
         }
 
         const rawValue = getValue();
@@ -179,5 +143,5 @@ export function useEnhancedColumns<TData>({
 
       return column;
     });
-  }, [columns, editingRowId, editingCellId, editingData, editMode, setEditingData]);
+  }, [columns, EditingContext]);
 }

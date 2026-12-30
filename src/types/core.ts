@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, MutableRefObject, ReactNode } from 'react';
 import type {
   Row,
+  Table,
+  Cell,
+  Column,
   SortingState,
   ColumnFiltersState,
   VisibilityState,
@@ -10,11 +13,173 @@ import type {
   RowSelectionState,
   PaginationState,
 } from '@tanstack/react-table';
-import type { ToolbarConfig, PaginationConfig, ServerSideHandlers } from './toolbar';
+import type {
+  ToolbarConfig,
+  PaginationConfig,
+  ServerSideHandlers,
+  ExportFormat,
+  ExportOptions,
+} from './toolbar';
 import type { TanTableColumnDef } from './columns';
+import type { TanTableLocaleText } from './localeText';
 import { SxProps, Theme } from '@mui/material/styles';
 
 export type Density = 'compact' | 'standard' | 'comfortable';
+
+export interface TanTableRowParams<TData> {
+  id: string;
+  row: TData;
+  columns: TanTableColumnDef<TData>[];
+  rowIndex: number;
+}
+
+export interface TanTableCellParams<TData, Value = unknown> {
+  id: string;
+  row: Row<TData>;
+  cell: Cell<TData, Value>;
+  column: Column<TData, Value>;
+  value: Value;
+  rowIndex: number;
+  colIndex: number;
+}
+
+export type TanTableExportFormat = ExportFormat | 'print';
+
+export type TanTableEventType =
+  | 'stateChange'
+  | 'rowSelectionChange'
+  | 'rowClick'
+  | 'rowDoubleClick'
+  | 'pageChange'
+  | 'pageSizeChange'
+  | 'rowOrderChange'
+  | 'densityChange'
+  | 'rowEditStart'
+  | 'cellEditStart'
+  | 'editSave'
+  | 'editCancel'
+  | 'loadMoreRequested';
+
+export type TanTableEvent<TData> =
+  | {
+      type: 'stateChange';
+      state: TanTableState;
+    }
+  | {
+      type: 'rowSelectionChange';
+      selectedRows: TData[];
+    }
+  | {
+      type: 'rowClick';
+      rowId: string;
+      rowData: TData;
+    }
+  | {
+      type: 'rowDoubleClick';
+      rowId: string;
+      rowData: TData;
+    }
+  | {
+      type: 'pageChange';
+      pageIndex: number;
+    }
+  | {
+      type: 'pageSizeChange';
+      pageSize: number;
+    }
+  | {
+      type: 'rowOrderChange';
+      newRowOrder: TData[];
+    }
+  | {
+      type: 'densityChange';
+      density: Density;
+    }
+  | {
+      type: 'rowEditStart';
+      rowId: string;
+      rowData: TData;
+    }
+  | {
+      type: 'cellEditStart';
+      rowId: string;
+      colId: string;
+      rowData: TData;
+    }
+  | {
+      type: 'editSave';
+      mode: 'cell' | 'row';
+      rowId: string;
+      rowData: TData;
+      changes: Partial<TData>;
+      editingCellId: string | null;
+    }
+  | {
+      type: 'editCancel';
+      mode: 'cell' | 'row';
+      editingRowId: string | null;
+      editingCellId: string | null;
+    }
+  | {
+      type: 'loadMoreRequested';
+    };
+
+export type TanTableEventHandler<TData> = (event: TanTableEvent<TData>) => void;
+
+export interface TanTableEventApi<TData> {
+  emit: (event: TanTableEvent<TData>) => void;
+  subscribe: (handler: TanTableEventHandler<TData>) => () => void;
+  subscribeTo: (type: TanTableEventType, handler: TanTableEventHandler<TData>) => () => void;
+  unsubscribe: (handler: TanTableEventHandler<TData>) => void;
+}
+
+export interface TanTableApiRef<TData> {
+  getTable: () => Table<TData>;
+  getState: () => TanTableState;
+  setPage: (pageIndex: number) => void;
+  setPageSize: (pageSize: number) => void;
+  setGlobalFilter: (value: string) => void;
+  resetSorting: () => void;
+  getSelectedRows: () => TData[];
+  scrollToTop: () => void;
+  exportData: (format: TanTableExportFormat, options?: Partial<ExportOptions>) => void;
+  events: TanTableEventApi<TData>;
+}
+
+export interface TanTableToolbarSlotProps<TData> {
+  table: Table<TData>;
+  config?: ToolbarConfig<TData>;
+  density?: Density;
+  onDensityChange?: (density: Density) => void;
+  view?: 'grid' | 'list';
+  onViewChange?: (view: 'grid' | 'list') => void;
+  enableListView?: boolean;
+}
+
+export interface TanTablePaginationSlotProps<TData> {
+  table: Table<TData>;
+  config?: PaginationConfig;
+  /** Server-side total row count; overrides the local filtered row count when set. */
+  serverRowCount?: number;
+}
+
+export interface TanTableEmptyStateSlotProps<TData> {
+  table: Table<TData>;
+  emptyMessage: ReactNode;
+  colSpan: number;
+}
+
+export interface TanTableSlots<TData> {
+  toolbar?: ComponentType<TanTableToolbarSlotProps<TData>>;
+  pagination?: ComponentType<TanTablePaginationSlotProps<TData>>;
+  emptyState?: ComponentType<TanTableEmptyStateSlotProps<TData>>;
+}
+
+export interface TanTableSlotProps<TData> {
+  toolbar?: Partial<Omit<TanTableToolbarSlotProps<TData>, 'table'>>;
+  pagination?: Partial<Omit<TanTablePaginationSlotProps<TData>, 'table'>>;
+  emptyState?: Partial<Omit<TanTableEmptyStateSlotProps<TData>, 'table'>>;
+}
 
 export interface TanTableProps<TData> {
   /** Table data array */
@@ -53,10 +218,18 @@ export interface TanTableProps<TData> {
   height?: number | string;
   /** Initial state */
   initialState?: Partial<TanTableState>;
+  /** Persist table preferences locally. Use a distinct key per table and user. */
+  storageKey?: string;
+  /** Increment to discard saved preferences after a schema change. */
+  storageVersion?: number;
   /** Controlled state */
   state?: Partial<TanTableState>;
   /** State change callbacks */
   onStateChange?: (state: TanTableState) => void;
+  /** Public API reference for imperative control */
+  apiRef?: MutableRefObject<TanTableApiRef<TData> | null>;
+  /** Global event stream callback */
+  onEvent?: TanTableEventHandler<TData>;
   /** Row click handler */
   onRowClick?: (row: Row<TData>) => void;
   /** Row double click handler */
@@ -77,6 +250,10 @@ export interface TanTableProps<TData> {
   showToolbar?: boolean;
   /** Toolbar configuration */
   toolbarConfig?: ToolbarConfig<TData>;
+  /** Replace internal toolbar/pagination/empty-state components */
+  slots?: TanTableSlots<TData>;
+  /** Additional props for toolbar/pagination/empty-state slots */
+  slotProps?: TanTableSlotProps<TData>;
   /** Show pagination */
   showPagination?: boolean;
   /** Pagination configuration */
@@ -143,15 +320,23 @@ export interface TanTableProps<TData> {
   columnGroupingModel?: import('./columnGrouping').ColumnGroupingModel;
   /** Height of column group headers */
   columnGroupHeaderHeight?: number;
+  /** Locale text overrides for internationalization */
+  localeText?: Partial<TanTableLocaleText>;
+  /** Apply CSS classes to rows. Similar to MUI DataGrid getRowClassName */
+  getRowClassName?: (params: TanTableRowParams<TData>) => string;
+  /** Apply CSS classes to all cells. Similar to MUI DataGrid getCellClassName */
+  getCellClassName?: (params: TanTableCellParams<TData, unknown>) => string;
 }
 
 export interface TanTableState {
   sorting: SortingState;
   columnFilters: ColumnFiltersState;
+  filterLinkOperator?: 'and' | 'or';
   globalFilter: string;
   columnVisibility: VisibilityState;
   columnOrder: ColumnOrderState;
   columnPinning: ColumnPinningState;
+  columnSizing?: Record<string, number>;
   expanded: ExpandedState;
   rowSelection: RowSelectionState;
   pagination: PaginationState;
