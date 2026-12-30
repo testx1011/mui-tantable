@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  workflow_call:
+  workflow_dispatch:
   push:
     branches: [ main ]
   pull_request:
@@ -11,9 +13,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-    strategy:
-      matrix:
-        node-version: [24]
 
     steps:
       - name: Checkout repository
@@ -22,16 +21,17 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v5
 
-      - name: Use Node.js ${{ matrix.node-version }}
+      - name: Use Node.js 24
         uses: actions/setup-node@v6
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: '24'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-          registry-url: 'https://registry.npmjs.org/'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - run: pnpm audit --audit-level high
 
       - name: Run linter
         run: pnpm run lint
@@ -39,13 +39,22 @@ jobs:
       - run: pnpm run format:check
       - run: pnpm run typecheck
 
-      - name: Build
-        run: pnpm run build
-
+      # The prepare script builds the package during installation.
       - name: Verify declaration output
+        run: test -s dist/index.d.ts
+
+      - name: Load all public entry points
         run: |
-          test -f dist/index.d.ts
-          test -s dist/index.d.ts
+          node --input-type=module <<'JS'
+          import { createRequire } from 'node:module';
+          import { deepStrictEqual } from 'node:assert';
+          const require = createRequire(import.meta.url);
+          const pkg = require('./package.json');
+          for (const entry of Object.keys(pkg.exports)) {
+            const name = pkg.name + entry.slice(1);
+            deepStrictEqual(Object.keys(await import(name)).sort(), Object.keys(require(name)).sort(), name);
+          }
+          JS
 
       - run: pnpm run size
       - run: pnpm run build:playground
@@ -60,3 +69,8 @@ jobs:
         env:
           TEST_ALL_BROWSERS: '1'
         run: pnpm run test:run
+
+      - name: Check large virtualized tables
+        env:
+          TEST_ALL_BROWSERS: '1'
+        run: pnpm run test:run --mode perf src/__tests__/virtualization.perf.test.tsx

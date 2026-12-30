@@ -6,7 +6,13 @@ name: "Release"
       - 'v*' # Trigger on any tag matching v*, e.g., v0.1.7, v1.0.0
 
 jobs:
+  verify:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   build-and-publish:
+    needs: verify
     name: Build and publish to npm
     runs-on: ubuntu-24.04
     permissions:
@@ -26,33 +32,13 @@ jobs:
           node-version: '24'
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
+          registry-url: 'https://registry.npmjs.org/'
 
       - name: Check tag against package version
         run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Run Build
-        run: pnpm run build
-
-      - name: Verify declaration output
-        run: |
-          test -f dist/index.d.ts
-          test -s dist/index.d.ts
-
-      - name: Prepare browsers
-        run: pnpm exec playwright install --with-deps chromium firefox webkit
-
-      - name: Run Tests
-        env:
-          TEST_ALL_BROWSERS: '1'
-        run: pnpm run test:run
-
-      - name: Setup Node.js registry for npmjs
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          registry-url: 'https://registry.npmjs.org/'
 
       - name: Publish to npmjs
         run: npm publish --provenance --access public --registry https://registry.npmjs.org/
