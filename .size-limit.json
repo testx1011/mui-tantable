@@ -1,0 +1,44 @@
+[
+  {
+    "name": "core",
+    "path": "dist/core.js",
+    "import": "{ TanTable }",
+    "limit": "125 KB",
+    "brotli": false
+  },
+  {
+    "name": "cells",
+    "path": "dist/cells.js",
+    "import": "{ TextCell }",
+    "limit": "15 KB",
+    "brotli": false
+  },
+  {
+    "name": "filters",
+    "path": "dist/filters.js",
+    "import": "{ TextFilter }",
+    "limit": "5 KB",
+    "brotli": false
+  },
+  {
+    "name": "toolbar",
+    "path": "dist/toolbar.js",
+    "import": "{ TableToolbar }",
+    "limit": "25 KB",
+    "brotli": false
+  },
+  {
+    "name": "locales",
+    "path": "dist/locales.js",
+    "import": "{ enUS }",
+    "limit": "5 KB",
+    "brotli": false
+  },
+  {
+    "name": "index (full)",
+    "path": "dist/index.js",
+    "import": "{ TanTable }",
+    "limit": "125 KB",
+    "brotli": false
+  }
+]

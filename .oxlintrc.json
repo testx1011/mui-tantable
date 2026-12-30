@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "builtin": true
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.{ts,tsx,js,jsx}", "playground/**/*.{ts,tsx,js,jsx}"],
+      "rules": {
+        "typescript/no-explicit-any": "error",
+        "typescript/explicit-module-boundary-types": "warn",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@mui/[^/]+$",
+                "message": "Import from the concrete MUI module path instead of the package root."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

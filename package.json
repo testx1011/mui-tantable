@@ -32,6 +32,31 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js",
+      "require": "./dist/core.cjs"
+    },
+    "./cells": {
+      "types": "./dist/cells.d.ts",
+      "import": "./dist/cells.js",
+      "require": "./dist/cells.cjs"
+    },
+    "./filters": {
+      "types": "./dist/filters.d.ts",
+      "import": "./dist/filters.js",
+      "require": "./dist/filters.cjs"
+    },
+    "./toolbar": {
+      "types": "./dist/toolbar.d.ts",
+      "import": "./dist/toolbar.js",
+      "require": "./dist/toolbar.cjs"
+    },
+    "./locales": {
+      "types": "./dist/locales.d.ts",
+      "import": "./dist/locales.js",
+      "require": "./dist/locales.cjs"
     }
   },
   "files": [
@@ -48,21 +73,23 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "tsup && pnpm build:types",
+    "build": "tsdown && pnpm build:types",
     "build:types": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "prepare": "pnpm build",
-    "lint": "eslint \"src/**/*.{ts,tsx,js,jsx}\"",
-    "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css,md}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,css,md}\"",
-    "pretest": "pnpm dlx playwright install",
+    "lint": "oxlint --deny-warnings src playground",
+    "format": "oxfmt src playground",
+    "format:check": "oxfmt --check src playground",
+    "pretest": "playwright install --only-shell chromium",
     "test": "vitest",
     "test:run": "vitest --run",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build",
+    "playground": "vite playground --port 5173",
+    "build:playground": "vite build playground",
     "mui:imports": "pnpm dlx @mui/codemod@latest v5.0.0/path-imports src",
     "mui:sx-prop": "pnpm dlx @mui/codemod@latest v6.0.0/sx-prop",
-    "mui:deprecations": "pnpm dlx @mui/codemod@latest deprecations/all"
+    "mui:deprecations": "pnpm dlx @mui/codemod@latest deprecations/all",
+    "size": "size-limit",
+    "size:why": "size-limit --why"
   },
   "dependencies": {
     "@tanstack/react-table": "^8.21.3",
@@ -82,25 +109,18 @@
     "@mui/icons-material": "^9.0.0",
     "@mui/material": "^9.0.0",
     "@mui/x-data-grid-premium": "^9.0.1",
-    "@storybook/addon-a11y": "^10.3.5",
-    "@storybook/addon-docs": "^10.3.5",
-    "@storybook/addon-mcp": "^0.6.0",
-    "@storybook/addon-vitest": "^10.3.5",
-    "@storybook/react-vite": "^10.3.5",
+    "@size-limit/preset-big-lib": "^12.1.0",
     "@types/node": "^25.6.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "@typescript-eslint/eslint-plugin": "^8.58.2",
-    "@typescript-eslint/parser": "^8.58.2",
     "@vitejs/plugin-react": "^6.0.1",
     "@vitest/browser-playwright": "^4.1.4",
     "@vitest/coverage-v8": "^4.1.4",
-    "eslint": "^10.2.0",
-    "eslint-plugin-storybook": "10.3.5",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
     "playwright": "^1.59.1",
-    "prettier": "^3.8.2",
-    "storybook": "^10.3.5",
-    "tsup": "^8.5.1",
+    "size-limit": "^12.1.0",
+    "tsdown": "0.23.13",
     "typescript": "^6.0.2",
     "vite": "^8.0.8",
     "vitest": "^4.1.4"

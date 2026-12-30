@@ -22,6 +22,6 @@
     "declarationMap": true,
     "emitDeclarationOnly": false
   },
-  "include": ["src", "src/demo", ".storybook"],
-  "exclude": ["node_modules", "dist", "stories"]
+  "include": ["src", "playground"],
+  "exclude": ["node_modules", "dist"]
 }
