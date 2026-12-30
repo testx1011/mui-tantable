@@ -34,19 +34,30 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Upgrade npm
-        run: npm install -g npm@latest
-
       - name: Run linter
         run: pnpm run lint
+
+      - run: pnpm run format:check
+      - run: pnpm run typecheck
 
       - name: Build
         run: pnpm run build
 
-      - name: Prepare Playwright browsers
+      - name: Verify declaration output
         run: |
-          echo "Installing Playwright browsers..."
-          pnpm dlx playwright install
+          test -f dist/index.d.ts
+          test -s dist/index.d.ts
+
+      - run: pnpm run size
+      - run: pnpm run build:playground
+
+      - name: Verify server rendering without a DOM
+        run: pnpm exec vitest run --browser.enabled=false src/__tests__/ssr.test.tsx
+
+      - name: Prepare browsers
+        run: pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
 
       - name: Run tests
-        run: pnpm test
+        env:
+          TEST_ALL_BROWSERS: '1'
+        run: pnpm run test:run

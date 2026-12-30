@@ -9,5 +9,5 @@
     "rootDir": "src"
   },
   "include": ["src/**/*"],
-  "exclude": ["src/demo/**/*", "node_modules", "dist", "**/*.stories.tsx"]
+  "exclude": ["src/__tests__/**/*", "src/demo/**/*", "node_modules", "dist"]
 }

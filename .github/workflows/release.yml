@@ -35,8 +35,18 @@ jobs:
       - name: Run Build
         run: pnpm run build
 
+      - name: Verify declaration output
+        run: |
+          test -f dist/index.d.ts
+          test -s dist/index.d.ts
+
+      - name: Prepare browsers
+        run: pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
+
       - name: Run Tests
-        run: pnpm test -- --run # Run tests once
+        env:
+          TEST_ALL_BROWSERS: '1'
+        run: pnpm run test:run
 
       - name: Generate Changelog
         id: changelog

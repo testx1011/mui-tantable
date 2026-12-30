@@ -6,7 +6,7 @@
 .agents/
 skills-lock.json
 
-# Ignore Storybook
-/storybook-static
-debug-storybook.log
+/playground/dist
+.vitest-attachments/
+/src/__tests__/__screenshots__/
 opencode.json
