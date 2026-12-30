@@ -7,18 +7,15 @@ name: "Release"
 
 jobs:
   build-and-publish:
-    name: Build, Release
+    name: Build and publish to npm
     runs-on: ubuntu-24.04
     permissions:
-      contents: write # Needed for creating a GitHub release
-      packages: write # Needed if eventually publishing to GitHub Packages
+      contents: read
       id-token: write # Needed for NPM provenance
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0 # Fetch all history for changelog generation
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v5
@@ -29,6 +26,9 @@ jobs:
           node-version: '24'
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
+
+      - name: Check tag against package version
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -48,20 +48,6 @@ jobs:
           TEST_ALL_BROWSERS: '1'
         run: pnpm run test:run
 
-      - name: Generate Changelog
-        id: changelog
-        uses: mikepenz/release-changelog-builder-action@v4
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          body: ${{steps.changelog.outputs.changelog}}
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Setup Node.js registry for npmjs
         uses: actions/setup-node@v6
         with:
@@ -71,14 +57,13 @@ jobs:
       - name: Publish to npmjs
         run: npm publish --provenance --access public --registry https://registry.npmjs.org/
 
-      - name: Setup Node.js registry for GitHub Packages
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          registry-url: 'https://npm.pkg.github.com/'
-          scope: '@testx1011'
-
-      - name: Publish to GitHub Packages
-        run: npm publish --registry https://npm.pkg.github.com/
+  release:
+    needs: build-and-publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
