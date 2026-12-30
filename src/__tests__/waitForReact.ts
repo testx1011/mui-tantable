@@ -1,7 +1,8 @@
 import { act } from 'react';
 
 export async function waitForReact<T>(check: () => T): Promise<T> {
-  const deadline = performance.now() + 1000;
+  // Firefox under Vitest 5 can be slow on first paint of large grids.
+  const deadline = performance.now() + 5000;
   while (true) {
     try {
       return check();

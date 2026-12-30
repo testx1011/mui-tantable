@@ -2,6 +2,12 @@
   "name": "mui-tantable",
   "version": "0.1.10",
   "packageManager": "pnpm@10.33.0",
+  "pnpm": {
+    "overrides": {
+      "nanoid@5.1.5": "5.1.16",
+      "zod@3.25.76": "4.6.7"
+    }
+  },
   "description": "A lightweight MUI-styled TanStack table with list-view, filters and virtualization.",
   "keywords": [
     "mui",
@@ -108,21 +114,20 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.0.0",
     "@mui/material": "^9.0.0",
-    "@mui/x-data-grid-premium": "^9.0.1",
-    "@size-limit/preset-big-lib": "^12.1.0",
+    "@size-limit/preset-big-lib": "^14.3.0",
     "@types/node": "^25.6.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
-    "@vitest/browser-playwright": "^4.1.4",
-    "@vitest/coverage-v8": "^4.1.4",
+    "@vitest/browser-playwright": "^5.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
     "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
     "playwright": "^1.59.1",
-    "size-limit": "^12.1.0",
+    "size-limit": "^14.3.0",
     "tsdown": "0.23.13",
     "typescript": "^6.0.2",
-    "vite": "^8.0.8",
-    "vitest": "^4.1.4"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
